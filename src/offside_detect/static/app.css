@@ -176,3 +176,6 @@ footer{gap:12px;letter-spacing:0}
 }
 
 @media(max-width:880px){.nav#help{display:flex;width:auto;font-size:0;margin:0;padding:8px}.nav#help span{font-size:18px}}
+.manual-options{margin:0 18px 16px;padding:10px 0 0}
+.manual-options .file-row{margin-inline:0}
+.manual-options .settings{padding-inline:0}

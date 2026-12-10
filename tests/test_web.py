@@ -99,11 +99,58 @@ class WebTests(unittest.TestCase):
     def test_page_and_cross_origin_and_private_inputs(self):
         code, body = self.request("GET", "/")
         self.assertEqual(code, 200)
-        self.assertIn("鸟瞰视图", body.decode())
+        self.assertIn("分析视图", body.decode())
         code, _ = self.request("POST", "/api/jobs", headers={"Origin": "https://example.com"})
         self.assertEqual(code, 403)
         code, _ = self.request("GET", "/files/" + "a" * 32 + "/input.video")
         self.assertEqual(code, 404)
+
+    def test_video_only_finds_a_pass_and_generates_birdseye(self):
+        source = Path(self.directory.name) / "video-only.mp4"
+        background = np.full((540, 960, 3), (28, 42, 27), np.uint8)
+        pitch = np.int32([(80, 480), (160, 130), (820, 130), (900, 480)])
+        cv2.fillConvexPoly(background, pitch, (50, 132, 52))
+        cv2.polylines(background, [pitch], True, (235, 235, 235), 4)
+        cv2.line(background, (490, 130), (490, 480), (235, 235, 235), 4)
+        teams = [
+            ((210, 30, 30), [(219, 310), (385, 310), (235, 395), (285, 270), (198, 224), (301, 186)]),
+            ((222, 224, 226), [(775, 240), (705, 295), (640, 265), (753, 357), (660, 388), (690, 176)]),
+        ]
+        writer = cv2.VideoWriter(str(source), cv2.VideoWriter_fourcc(*"mp4v"), 12, (960, 540))
+        self.assertTrue(writer.isOpened())
+        try:
+            for index in range(72):
+                frame = background.copy()
+                offset = int(index * .8)
+                for color, players in teams:
+                    for x, y in players:
+                        cv2.rectangle(frame, (x-4, y+offset-23), (x+4, y+offset), color, -1)
+                if 20 <= index <= 40:
+                    cv2.circle(frame, (226+round((index-20)*7.6), 309+offset), 2, (248, 248, 248), -1)
+                writer.write(frame)
+        finally:
+            writer.release()
+
+        _, body = self.request("POST", "/api/jobs")
+        job_id = json.loads(body)["id"]
+        status, body = self.request("POST", f"/api/jobs/{job_id}/video", source.read_bytes())
+        self.assertEqual(status, 200, body)
+        status, body = self.request("POST", f"/api/jobs/{job_id}/start", b"{}")
+        self.assertEqual(status, 202, body)
+        result = self.wait_for_job(job_id)["result"]
+        self.assertEqual(result["mode"], "automatic")
+        self.assertEqual(result["output_view"], "birdseye")
+        self.assertEqual(result["frames_read"], 72)
+        self.assertEqual(result["status"], "pass_candidates")
+        self.assertEqual(len(result["events"]), 1)
+        event = result["events"][0]
+        self.assertLessEqual(abs(event["frame"] - 20), 2)
+        self.assertLessEqual(abs(event["arrival_frame"] - 40), 2)
+        self.assertEqual(event["status"], "ground_onside")
+        for name in ("overview.jpg", "analysis.mp4", "report.json", event["preview"], event["source"]):
+            status, data = self.request("GET", f"/files/{job_id}/{name}")
+            self.assertEqual(status, 200)
+            self.assertGreater(len(data), 100)
 
 
 if __name__ == "__main__":

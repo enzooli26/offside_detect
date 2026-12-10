@@ -6,18 +6,23 @@ const labels = {
   potential_interference: ["疑似干扰 · 待复核", "warn"],
   position_uncertain: ["位置不确定", "warn"],
   insufficient_defensive_visibility: ["防线不完整", "neutral"],
-  insufficient_ball_position: ["球位置不足", "neutral"]
+  insufficient_ball_position: ["球位置不足", "neutral"],
+  calibration_uncertain: ["场线标定待复核", "warn"],
+  ground_onside: ["脚点未越线", ""],
+  contact_uncertain: ["触球关系待复核", "warn"],
+  direction_uncertain: ["进攻方向待复核", "warn"]
 };
-let busy = false, pollTimer, lastResult = null, selected = 0, currentId = null;
+let busy = false, pollTimer, lastResult = null, currentId = null;
 function feedback(message, error = false) {
   $("feedback").textContent = message;
   $("feedback").classList.toggle("error", error);
 }
 function setBusy(value) {
   busy = value;
-  ["video", "calibration", "events", "threshold", "demo"].forEach(id => $(id).disabled = value);
-  $("generate").disabled = value || !["video", "calibration", "events"].every(id => $(id).files.length);
-  $("generate").textContent = value ? "正在处理，请稍候…" : "生成鸟瞰结果 →";
+  ["video", "calibration", "events", "threshold", "demo", "clear-manual"].forEach(id => $(id).disabled = value);
+  const manualFiles = ["calibration", "events"].filter(id => $(id).files.length).length;
+  $("generate").disabled = value || !$("video").files.length || manualFiles === 1;
+  $("generate").textContent = value ? "正在处理，请稍候…" : "开始分析 →";
 }
 async function api(url, options = {}) {
   const response = await fetch(url, options);
@@ -57,10 +62,10 @@ function fail(error) {
   $("result-description").textContent = "请根据左侧提示检查文件后重试。";
   localStorage.removeItem("offsideJob");
 }
-function upload(url, file, number) {
+function upload(url, file) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest(); xhr.open("POST", url);
-    xhr.upload.onprogress = event => { if (event.lengthComputable) progress(Math.round(event.loaded / event.total * 100), `正在导入 ${number}/3`); };
+    xhr.upload.onprogress = event => { if (event.lengthComputable) progress(Math.round(event.loaded / event.total * 100), `正在导入 ${file.name}`); };
     xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) resolve(); else { let text = "文件导入失败"; try { text = JSON.parse(xhr.responseText).error; } catch {} reject(new Error(text)); } };
     xhr.onerror = () => reject(new Error("连接中断，请确认本地工作台仍在运行。"));
     xhr.send(file);
@@ -83,7 +88,6 @@ function formatTime(seconds) {
   return `${String(m).padStart(2, "0")}:${s}`;
 }
 function selectEvent(index) {
-  selected = index;
   const event = lastResult.events[index]; const base = `/files/${currentId}/`;
   $("placeholder").toggleAttribute("hidden", true); $("result-image").hidden = false;
   $("result-image").src = base + event.preview;
@@ -98,6 +102,7 @@ function selectEvent(index) {
 function showResult(id, result) {
   currentId = id; lastResult = result;
   $("view-state").textContent = "已生成"; $("view-state").classList.add("ready");
+  $("view-type").textContent = result.output_view === "source_review" ? "原始画面复核" : "球场平面";
   $("event-count").textContent = `${result.events.length} 个事件`;
   $("event-list").replaceChildren();
   result.events.forEach((event, i) => {
@@ -105,7 +110,7 @@ function showResult(id, result) {
     const status = labels[event.status] || [event.status, "neutral"];
     [String(i + 1).padStart(2, "0"), formatTime(event.time_seconds), `# ${event.frame}`].forEach(text => { row.insertCell().textContent = text; });
     const badge = document.createElement("span"); badge.className = `badge ${status[1]}`; badge.textContent = status[0]; row.insertCell().append(badge);
-    row.insertCell().textContent = event.offside_players.join("、") || "—";
+    row.insertCell().textContent = event.offside_players.join("、") || event.receiver_candidate || "—";
     const button = document.createElement("button"); button.className = "text-button"; button.textContent = "查看 ↗";
     button.setAttribute("aria-label", `查看事件 ${i + 1}`); row.insertCell().append(button);
     row.onclick = () => selectEvent(i);
@@ -113,9 +118,31 @@ function showResult(id, result) {
   [["download-video", "analysis.mp4"], ["download-report", "report.json"]].forEach(([idName, name]) => {
     $(idName).href = `/files/${id}/${name}`; $(idName).classList.remove("disabled"); $(idName).setAttribute("aria-disabled", "false");
   });
-  if (result.events.length) selectEvent(0);
-  feedback(`完成 · ${result.frames_read} 帧 · ${result.events.length} 个事件。可点击事件复核并下载结果。`);
+  if (result.events.length) {
+    selectEvent(0);
+  } else {
+    const cell = $("event-list").insertRow().insertCell();
+    cell.colSpan = 6;
+    cell.className = "empty";
+    cell.textContent = result.message;
+    $("result-title").textContent = "需要复核";
+    $("result-description").textContent = result.message;
+    $("frame-label").textContent = "FRAME 000000";
+    $("image-caption").textContent = "结果视频首帧";
+    if (result.preview) {
+      $("placeholder").toggleAttribute("hidden", true);
+      $("result-image").hidden = false;
+      $("result-image").src = `/files/${id}/${result.preview}`;
+    }
+  }
+  feedback(result.message || `完成 · ${result.frames_read} 帧 · ${result.events.length} 个事件。`);
 }
+$("clear-manual").onclick = () => {
+  for (const id of ["calibration", "events"]) {
+    $(id).value = "";
+    $(id).dispatchEvent(new Event("change"));
+  }
+};
 for (const id of ["video", "calibration", "events"]) {
   $(id).addEventListener("change", () => {
     const file = $(id).files[0];
@@ -136,8 +163,9 @@ $("generate").onclick = async () => {
   setBusy(true); resetResult();
   try {
     const created = await api("/api/jobs", {method: "POST"});
-    for (const [index, kind] of ["video", "calibration", "events"].entries()) {
-      await upload(`/api/jobs/${created.id}/${kind}`, $(kind).files[0], index + 1);
+    for (const kind of ["video", "calibration", "events"]) {
+      const file = $(kind).files[0];
+      if (file) await upload(`/api/jobs/${created.id}/${kind}`, file);
     }
     progress(0, "正在校验素材");
     await api(`/api/jobs/${created.id}/start`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({threshold: Number($("threshold").value)})});
