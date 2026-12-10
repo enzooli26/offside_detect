@@ -22,6 +22,8 @@
 
 ## 技术调研
 
+- [V006：两段本地实验视频](docs/research/04_v006_local_video_samples.md)：已下载的固定侧视足球短片、来源、验证与使用范围；视频保存在本机 `.local/samples/`。
+
 - [V002：固定机位足球视频越位检测技术分析](docs/research/01_fixed_camera_offside_technical_survey.md)：规则、已有技术、推荐架构、精度边界和验证计划。
 - [V002：来源与检索记录](docs/research/02_sources_and_search_log.md)：论文版本、实际阅读范围、来源限制与检索过程。
 
@@ -33,4 +35,4 @@
 - [协作约定](AGENTS.md)：完成版本的记录、提交和 GitHub 同步要求。
 - 每个完成版本通过独立 Git 提交保存，可在 [GitHub 提交历史](https://github.com/enzooli26/offside_detect/commits/main/) 查看、比较或恢复。
 
-当前版本：V005 / 0.2.0（2026-11-25）；协作约定初始版本：V001。
+当前样本文档：V006（2026-12-10）；程序版本：V005 / 0.2.0；协作约定初始版本：V001。
