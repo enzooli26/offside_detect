@@ -1,0 +1,711 @@
+{
+  "report": "V010",
+  "system": "V008",
+  "generator": "tools.controlled.clip(path, seed=0, ahead=True, mirror=False)",
+  "fps": 24,
+  "frames": 48,
+  "contact": 12,
+  "sample_stride": 2,
+  "frame_18": {
+    "hue": 60,
+    "turf_pct": 98.52,
+    "bright_pixels": 1932,
+    "components": 16,
+    "shape_pass": 13,
+    "spots": [
+      [
+        245.0,
+        191.0
+      ]
+    ]
+  },
+  "observations": [
+    {
+      "frame": 0,
+      "spots": [
+        [
+          196.0,
+          210.0
+        ]
+      ],
+      "pan": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "frame": 2,
+      "spots": [
+        [
+          193.0,
+          210.0
+        ]
+      ],
+      "pan": [
+        -3.014,
+        -0.001
+      ]
+    },
+    {
+      "frame": 4,
+      "spots": [
+        [
+          191.0,
+          210.0
+        ]
+      ],
+      "pan": [
+        -5.028,
+        0.017
+      ]
+    },
+    {
+      "frame": 6,
+      "spots": [
+        [
+          188.0,
+          210.0
+        ]
+      ],
+      "pan": [
+        -7.045,
+        0.02
+      ]
+    },
+    {
+      "frame": 8,
+      "spots": [
+        [
+          185.0,
+          210.0
+        ]
+      ],
+      "pan": [
+        -10.033,
+        0.023
+      ]
+    },
+    {
+      "frame": 10,
+      "spots": [
+        [
+          183.0,
+          210.0
+        ]
+      ],
+      "pan": [
+        -12.038,
+        0.06
+      ]
+    },
+    {
+      "frame": 12,
+      "spots": [
+        [
+          180.0,
+          210.0
+        ]
+      ],
+      "pan": [
+        -14.045,
+        0.085
+      ]
+    },
+    {
+      "frame": 14,
+      "spots": [
+        [
+          202.0,
+          204.0
+        ]
+      ],
+      "pan": [
+        -17.076,
+        0.07
+      ]
+    },
+    {
+      "frame": 16,
+      "spots": [
+        [
+          223.0,
+          197.0
+        ]
+      ],
+      "pan": [
+        -20.081,
+        0.062
+      ]
+    },
+    {
+      "frame": 18,
+      "spots": [
+        [
+          245.0,
+          191.0
+        ]
+      ],
+      "pan": [
+        -22.11,
+        0.071
+      ]
+    },
+    {
+      "frame": 20,
+      "spots": [
+        [
+          267.0,
+          185.0
+        ]
+      ],
+      "pan": [
+        -24.112,
+        0.083
+      ]
+    },
+    {
+      "frame": 22,
+      "spots": [
+        [
+          289.0,
+          179.0
+        ]
+      ],
+      "pan": [
+        -27.153,
+        0.085
+      ]
+    },
+    {
+      "frame": 24,
+      "spots": [
+        [
+          310.0,
+          172.0
+        ]
+      ],
+      "pan": [
+        -29.17,
+        0.108
+      ]
+    },
+    {
+      "frame": 26,
+      "spots": [],
+      "pan": [
+        -31.193,
+        0.126
+      ]
+    },
+    {
+      "frame": 28,
+      "spots": [
+        [
+          354.0,
+          160.0
+        ]
+      ],
+      "pan": [
+        -34.19,
+        0.126
+      ]
+    },
+    {
+      "frame": 30,
+      "spots": [
+        [
+          375.0,
+          154.0
+        ]
+      ],
+      "pan": [
+        -37.181,
+        0.122
+      ]
+    },
+    {
+      "frame": 32,
+      "spots": [
+        [
+          397.0,
+          147.0
+        ]
+      ],
+      "pan": [
+        -39.182,
+        0.128
+      ]
+    },
+    {
+      "frame": 34,
+      "spots": [
+        [
+          419.0,
+          141.0
+        ]
+      ],
+      "pan": [
+        -42.191,
+        0.123
+      ]
+    },
+    {
+      "frame": 36,
+      "spots": [],
+      "pan": [
+        -45.182,
+        0.117
+      ]
+    },
+    {
+      "frame": 38,
+      "spots": [],
+      "pan": [
+        -47.19,
+        0.28
+      ]
+    },
+    {
+      "frame": 40,
+      "spots": [],
+      "pan": [
+        -50.184,
+        0.296
+      ]
+    },
+    {
+      "frame": 42,
+      "spots": [],
+      "pan": [
+        -53.202,
+        0.264
+      ]
+    },
+    {
+      "frame": 44,
+      "spots": [],
+      "pan": [
+        -55.207,
+        0.291
+      ]
+    },
+    {
+      "frame": 46,
+      "spots": [],
+      "pan": [
+        -57.23,
+        0.31
+      ]
+    }
+  ],
+  "with_width": [
+    {
+      "frame": 11,
+      "status": "estimate_ahead",
+      "n_players": 8,
+      "passer": [
+        177,
+        212
+      ],
+      "distance": 6.1,
+      "estimate": {
+        "direction": "right",
+        "attacker": [
+          463,
+          140
+        ],
+        "defender": [
+          449,
+          252
+        ],
+        "ball": [
+          171,
+          213
+        ],
+        "reference": [
+          86,
+          30,
+          117,
+          333
+        ],
+        "second": null,
+        "line": [
+          [
+            423.22,
+            0
+          ],
+          [
+            459.95,
+            359
+          ]
+        ],
+        "projection": "parallel",
+        "margin_px": 25.46,
+        "threshold_px": 5.76,
+        "boundary": "defender",
+        "relation": "ahead"
+      }
+    },
+    {
+      "frame": 25,
+      "status": "estimate_behind",
+      "n_players": 8,
+      "passer": [
+        333,
+        194
+      ],
+      "distance": 26.9,
+      "estimate": {
+        "direction": "right",
+        "attacker": [
+          430,
+          252
+        ],
+        "defender": [
+          445,
+          140
+        ],
+        "ball": [
+          323,
+          169
+        ],
+        "reference": [
+          508,
+          29,
+          538,
+          335
+        ],
+        "second": null,
+        "line": [
+          [
+            431.27,
+            0
+          ],
+          [
+            466.47,
+            359
+          ]
+        ],
+        "projection": "parallel",
+        "margin_px": -25.98,
+        "threshold_px": 5.76,
+        "boundary": "defender",
+        "relation": "behind"
+      }
+    }
+  ],
+  "without_width": {
+    "frame": 11,
+    "status": "estimate_behind",
+    "n_players": 14,
+    "passer": [
+      177,
+      212
+    ],
+    "distance": 6.1,
+    "estimate": {
+      "direction": "right",
+      "attacker": [
+        463,
+        140
+      ],
+      "defender": [
+        532,
+        78
+      ],
+      "ball": [
+        171,
+        213
+      ],
+      "reference": [
+        86,
+        30,
+        117,
+        333
+      ],
+      "second": null,
+      "line": [
+        [
+          524.02,
+          0
+        ],
+        [
+          560.75,
+          359
+        ]
+      ],
+      "projection": "parallel",
+      "margin_px": -75.34,
+      "threshold_px": 5.76,
+      "boundary": "defender",
+      "relation": "behind"
+    }
+  },
+  "projection_tests": [
+    {
+      "direction": "right",
+      "attacker": [
+        390,
+        220
+      ],
+      "defender": [
+        345,
+        100
+      ],
+      "ball": [
+        120,
+        200
+      ],
+      "reference": [
+        100,
+        40,
+        100,
+        300
+      ],
+      "second": null,
+      "line": [
+        [
+          345.0,
+          0
+        ],
+        [
+          345.0,
+          359
+        ]
+      ],
+      "projection": "parallel",
+      "margin_px": 45.0,
+      "threshold_px": 5.76,
+      "boundary": "defender",
+      "relation": "ahead"
+    },
+    {
+      "direction": "right",
+      "attacker": [
+        390,
+        220
+      ],
+      "defender": [
+        345,
+        100
+      ],
+      "ball": [
+        388,
+        200
+      ],
+      "reference": [
+        100,
+        40,
+        100,
+        300
+      ],
+      "second": null,
+      "line": [
+        [
+          388.0,
+          0
+        ],
+        [
+          388.0,
+          359
+        ]
+      ],
+      "projection": "parallel",
+      "margin_px": 2.0,
+      "threshold_px": 5.76,
+      "boundary": "ball",
+      "relation": "close"
+    },
+    {
+      "direction": "right",
+      "attacker": [
+        390,
+        220
+      ],
+      "defender": [
+        345,
+        100
+      ],
+      "ball": [
+        420,
+        200
+      ],
+      "reference": [
+        100,
+        40,
+        100,
+        300
+      ],
+      "second": null,
+      "line": [
+        [
+          420.0,
+          0
+        ],
+        [
+          420.0,
+          359
+        ]
+      ],
+      "projection": "parallel",
+      "margin_px": -30.0,
+      "threshold_px": 5.76,
+      "boundary": "ball",
+      "relation": "behind"
+    }
+  ],
+  "two_lines": {
+    "direction": "right",
+    "attacker": [
+      340,
+      200
+    ],
+    "defender": [
+      300,
+      100
+    ],
+    "ball": [
+      160,
+      200
+    ],
+    "reference": [
+      200,
+      0,
+      100,
+      200
+    ],
+    "second": [
+      400,
+      0,
+      500,
+      200
+    ],
+    "line": [
+      [
+        300.0,
+        0
+      ],
+      [
+        300.0,
+        359
+      ]
+    ],
+    "projection": "vanishing_point",
+    "margin_px": 40.0,
+    "threshold_px": 5.76,
+    "boundary": "defender",
+    "relation": "ahead"
+  },
+  "clip_4": {
+    "fps": 25.0,
+    "frames": 283,
+    "auto": {
+      "frame": 211,
+      "status": "estimate_behind",
+      "n_players": 12,
+      "passer": [
+        339,
+        134
+      ],
+      "distance": 13.5,
+      "estimate": {
+        "direction": "right",
+        "attacker": [
+          534,
+          176
+        ],
+        "defender": [
+          588,
+          187
+        ],
+        "ball": [
+          330,
+          124
+        ],
+        "reference": [
+          364,
+          138,
+          574,
+          218
+        ],
+        "second": null,
+        "line": [
+          [
+            97.12,
+            0
+          ],
+          [
+            1039.5,
+            359
+          ]
+        ],
+        "projection": "parallel",
+        "margin_px": -25.12,
+        "threshold_px": 5.76,
+        "boundary": "defender",
+        "relation": "behind"
+      }
+    },
+    "manual_example": {
+      "frame": 206,
+      "time_seconds": 8.24,
+      "half": "opponent",
+      "status": "position_uncertain",
+      "measurement": {
+        "direction": "right",
+        "attacker": [
+          596.2,
+          201.1
+        ],
+        "defender": [
+          552.5,
+          182.9
+        ],
+        "ball": [
+          264.1,
+          122.5
+        ],
+        "reference": [
+          387.9,
+          138.5,
+          635.6,
+          230.3
+        ],
+        "second": null,
+        "line": [
+          [
+            58.99,
+            0
+          ],
+          [
+            1027.66,
+            359
+          ]
+        ],
+        "projection": "parallel",
+        "margin_px": -5.41,
+        "threshold_px": 5.76,
+        "boundary": "defender",
+        "relation": "close"
+      },
+      "method": "manual_foot_points"
+    },
+    "sensitivity": [
+      [
+        -2,
+        -10.8,
+        "behind"
+      ],
+      [
+        0,
+        -5.41,
+        "close"
+      ],
+      [
+        2,
+        -0.01,
+        "close"
+      ]
+    ]
+  }
+}
