@@ -31,6 +31,7 @@ python -m unittest discover -s tests -v
 
 ## 设计和版本记录
 
+- [V009 实验报告](docs/reports/experiment_v009.md)（[Word 版](docs/reports/experiment_v009.docx)）介绍 V008 各项功能的技术选择、迭代过程与[躯干宽度筛选对照实验](benchmarks/width_v009.json)。
 - [V007 单视频分析与固定机位要求](docs/design/03_v007_video_only.md)
 - [V006 TeamTrack 两段本地样本](docs/research/04_v006_local_video_samples.md)
 - [V004 系统设计与鸟瞰输出](docs/design/01_v004_initial_system_design.md)
