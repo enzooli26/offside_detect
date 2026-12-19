@@ -24,6 +24,7 @@ class Proposal:
     score: float
     reason: str
     end: int
+    trace: tuple = ()
 
 
 def turf(frame):
@@ -106,7 +107,7 @@ def motion(prev, current):
     return float(dx * 2), float(dy * 2), False, False
 
 
-def scan(path: Path, fps, count, progress):
+def scan(path: Path, fps, count, progress, detector=None):
     capture = cv2.VideoCapture(str(path))
     width, height = (int(capture.get(k)) for k in (3, 4))
     size = (640, min(640, max(100, round(320 * height / width) * 2)))
@@ -129,11 +130,14 @@ def scan(path: Path, fps, count, progress):
                 ox, oy = (0.0, 0.0) if cut else (ox + dx, oy + dy)
                 mask = turf(frame)
                 visible = cv2.countNonZero(mask) > 0.32 * mask.size
+                spots = ball_spots(frame, mask) if visible else []
+                if visible and detector:
+                    spots = detector.spots(i, frame, spots)
                 samples.append(
                     Sample(
                         i,
                         (ox, oy),
-                        ball_spots(frame, mask) if visible else [],
+                        spots,
                         cut or not visible,
                         frozen and visible,
                     )
@@ -233,7 +237,20 @@ def flights(samples, fps, stride):
                 )
                 if 0 <= ball[0] < 640 and ball[1] > 0:
                     yield Proposal(
-                        begin, ball, (ex - x, ey - y), score, "flight", samples[j].index
+                        begin,
+                        ball,
+                        (ex - x, ey - y),
+                        score,
+                        "flight",
+                        samples[j].index,
+                        tuple(
+                            (
+                                samples[k].index,
+                                a + samples[k].offset[0],
+                                b + samples[k].offset[1],
+                            )
+                            for k, a, b in track[:5]
+                        ),
                     )
 
 

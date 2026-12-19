@@ -96,6 +96,35 @@ class WebTests(unittest.TestCase):
         self.assertEqual(code, 400)
         self.assertIn("超出", json.loads(data)["error"])
 
+    def test_broadcast_options_for_sample_and_uploaded_clip(self):
+        from tools.controlled import clip
+        path = Path(self.directory.name) / "pass.mp4"
+        clip(path, 0, True, False)
+        payload = b'{"mode":"broadcast","modules":{"timing":"refine"}}'
+        _, body = self.request("POST", "/api/jobs")
+        job_id = json.loads(body)["id"]
+        base = "/api/jobs/" + job_id
+        self.assertEqual(self.request("POST", base+"/video", path.read_bytes())[0], 200)
+        for invalid in (b'{"modules":{"timing":"refine"}}', b'{"mode":"broadcast","modules":{"players":"bad"}}'):
+            self.assertEqual(self.request("POST", base+"/start", invalid)[0], 400)
+        self.assertEqual(self.request("POST", base+"/start", payload)[0], 202)
+        uploaded = self.wait_for_job(job_id)["result"]
+        self.assertEqual(uploaded["modules"], {"ball":"classic", "players":"classic", "timing":"refine"})
+        self.assertTrue(uploaded["events"])
+        samples = self.workspace.samples
+        self.workspace.samples = [path]
+        try:
+            self.assertIn("model", json.loads(self.request("GET", "/api/samples")[1]))
+            for data in (payload, None):
+                status, response = self.request("POST", "/api/samples/0", data)
+                self.assertEqual(status, 202, response)
+                sample = self.wait_for_job(json.loads(response)["id"])["result"]
+                self.assertEqual(sample["modules"]["timing"], "refine" if data else "classic")
+                if data:
+                    self.assertEqual(sample["events"], uploaded["events"])
+        finally:
+            self.workspace.samples = samples
+
     def test_broadcast_scrub_and_supplement_missing_contact(self):
         path = Path(self.directory.name) / "empty-pitch.mp4"
         writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 15, (640, 360))

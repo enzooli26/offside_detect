@@ -61,6 +61,10 @@ def players(frame, grass):
             continue
         colors.append(np.median(pixels.astype(float), axis=0))
         found.append({"foot": [x + w // 2, y + h - 1], "height": h, "team": None})
+    return assign_colors(found, colors)
+
+
+def assign_colors(found, colors):
     if len(found) < 4:
         return found
     data = np.array(colors)
@@ -167,9 +171,14 @@ def compare(size, direction, attacker, defender, ball, reference, second=None):
     }
 
 
-def inspect_frame(frame, proposal):
+def inspect_frame(frame, proposal, detector=None, people=None):
     grass = turf(frame)
-    people = players(frame, grass)
+    if people is None and detector:
+        people = detector.players(proposal.frame, frame, grass)
+    if people is None:
+        people = players(frame, grass)
+    else:
+        people = [p for p in people if "track_id" in p or p.get("confidence", 1) >= 0.3]
     lines = markings(frame, grass)
     size = list(frame.shape[1::-1])
     ball = list(map(round, proposal.ball)) if proposal.ball else None

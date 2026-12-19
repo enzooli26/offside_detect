@@ -1,4 +1,4 @@
-"""V008 video benchmark. Labels and filenames are never passed as model features."""
+"""V011 video benchmark. Labels and filenames are never passed as model features."""
 
 import argparse
 from hashlib import sha256
@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from offside_detect.broadcast import analyze  # noqa: E402
 
 
-def measure(path, labels, render):
+def measure(path, labels, render, modules=None):
     cap = cv2.VideoCapture(str(path))
     count, fps = int(cap.get(7)), cap.get(5)
     cap.release()
@@ -24,7 +24,7 @@ def measure(path, labels, render):
         raise ValueError(f"Unreadable file: {path.name}")
     with tempfile.TemporaryDirectory() as work:
         output = Path(work) / "review.mp4" if render else None
-        report = analyze(path, output, fps, count)
+        report = analyze(path, output, fps, count, modules=modules)
         if report["frames_read"] != count:
             raise ValueError(f"Incomplete input: {path.name}")
         events = report["events"]
@@ -70,6 +70,12 @@ def measure(path, labels, render):
         "rendered": render,
         "candidates": [[e["frame"], e["status"]] for e in events],
         "contacts": checks,
+        "model": report["model"],
+        "timing": [
+            [e["timing"]["coarse_frame"], e["frame"], e["timing"]["status"]]
+            for e in events
+            if "timing" in e
+        ],
     }
 
 
@@ -115,7 +121,16 @@ def main():
         default=0,
         help="Minimum video seconds per wall second in each group",
     )
+    for field, choice in (
+        ("ball", "fusion"),
+        ("players", "yolo"),
+        ("timing", "refine"),
+    ):
+        parser.add_argument(
+            "--" + field, choices=["classic", choice], default="classic"
+        )
     args = parser.parse_args()
+    modules = dict(ball=args.ball, players=args.players, timing=args.timing)
     labels = json.loads(
         (ROOT / "benchmarks/contacts_v008.json").read_text(encoding="utf8")
     )
@@ -131,7 +146,8 @@ def main():
     if args.external:
         groups["external"] = sorted(args.external.glob("*-full.mp4"))
     result = {
-        "version": "V008",
+        "version": "V011",
+        "modules": modules,
         "python": platform.python_version(),
         "opencv": cv2.__version__,
         "threads": 2,
@@ -142,7 +158,7 @@ def main():
             raise ValueError(f"No videos for {name}")
         rows = []
         for path in paths:
-            row = measure(path, labels, args.render)
+            row = measure(path, labels, args.render, modules)
             rows.append(row)
             print(path.name, row["total_s"], row["contacts"], flush=True)
         result[name] = {"summary": summarize(rows), "rows": rows}

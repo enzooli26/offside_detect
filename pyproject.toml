@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "offside-detect"
-version = "0.4.0"
-description = "Classical computer vision for broadcast and fixed-camera football offside review"
+version = "0.5.0"
+description = "Computer vision for broadcast and fixed-camera football offside review"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24", "opencv-python>=4.8"]
+
+[project.optional-dependencies]
+enhanced = ["onnxruntime>=1.20.1"]
 
 [project.scripts]
 offside-detect = "offside_detect.cli:main"

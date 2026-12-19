@@ -6,6 +6,7 @@ from time import perf_counter
 import cv2
 
 from .broadcast_detector import scan, proposals
+from .football import Detector, Modules, availability
 from .position import inspect_frame, compare
 
 
@@ -24,10 +25,16 @@ def read_frame(path, index, size=None):
         cap.release()
 
 
-def rank(path, samples, size, fps, stride):
+def rank(path, samples, size, fps, stride, detector=None):
     """Spatial validation is limited to a shortlist per 20 s time window."""
+    fusion = detector and detector.modules.ball == "fusion"
     windows = {}
     for p in proposals(samples, fps, stride):
+        if fusion:
+            # Independent network observations support faint short flights.
+            hits = detector.support(p)
+            if hits >= 2:
+                p.score += hits * 16
         windows.setdefault(int(p.frame / (20 * fps)), []).append(p)
     selected = []
     cap = cv2.VideoCapture(str(path))
@@ -35,7 +42,7 @@ def rank(path, samples, size, fps, stride):
         index = -1
         for items in windows.values():
             best = []
-            shortlist = sorted(items, key=lambda p: -p.score)[:40]
+            shortlist = sorted(items, key=lambda p: -p.score)[: 64 if fusion else 40]
             for item in sorted(shortlist, key=lambda p: p.frame):
                 # Decode shortlisted frames sequentially, including multiple
                 # ball hypotheses sharing one frame, to avoid repeated GOP seeks.
@@ -49,7 +56,9 @@ def rank(path, samples, size, fps, stride):
                 ok, frame = cap.retrieve()
                 if not ok:
                     continue
-                evidence = inspect_frame(cv2.resize(frame, size), item)
+                evidence = inspect_frame(cv2.resize(frame, size), item, detector)
+                if fusion:
+                    evidence["yolo_support"] = detector.support(item)
                 if len(evidence["players"]) < 4:
                     continue
                 distance = evidence.get("contact_distance_px", 1000)
@@ -66,32 +75,34 @@ def rank(path, samples, size, fps, stride):
                 ):
                     continue
                 chosen.append(item)
-                estimate = evidence.get("estimate")
-                status = "review_required"
-                message = "检测到运动轨迹，请确认出球时刻与场线。"
-                if item.reason == "freeze":
-                    message = "画面长时间静止，请核对是否为触球回放。"
-                if estimate:
-                    status = "estimate_" + estimate["relation"]
-                    message = "假定最前同色队员接球，且最前异色队员身后另有一名对手。请核对球队、半场和方向。"
-                selected.append(
-                    {
-                        "frame": item.frame,
-                        "time_seconds": round(item.frame / fps, 3),
-                        "track_end_frame": item.end,
-                        "status": status,
-                        "message": message,
-                        "rank_score": round(score, 2),
-                        "event_type": item.reason,
-                        "size": list(size),
-                        "evidence": evidence,
-                    }
-                )
-                if len(chosen) >= 6:
+                selected.append((score, item, evidence))
+                if len(chosen) >= (8 if fusion else 6):
                     break
     finally:
         cap.release()
-    return sorted(selected, key=lambda e: e["frame"])
+    return sorted(selected, key=lambda row: row[1].frame)
+
+
+def describe(score, item, evidence, timing, size, fps):
+    status = "review_required"
+    message = "检测到运动轨迹，请确认出球时刻与场线。"
+    if item.reason == "freeze":
+        message = "画面长时间静止，请核对是否为触球回放。"
+    if estimate := evidence.get("estimate"):
+        status = "estimate_" + estimate["relation"]
+        message = "假定最前同色队员接球，且最前异色队员身后另有一名对手。请核对球队、半场和方向。"
+    return {
+        "frame": item.frame,
+        "time_seconds": round(item.frame / fps, 3),
+        "track_end_frame": item.end,
+        "status": status,
+        "message": message,
+        "rank_score": round(score, 2),
+        "event_type": item.reason,
+        "size": list(size),
+        "evidence": evidence,
+        **({"timing": timing} if timing else {}),
+    }
 
 
 def overlay(frame, event):
@@ -106,6 +117,9 @@ def overlay(frame, event):
         color = [(248, 204, 74), (108, 225, 255), (230, 230, 230)][
             player["team"] if player["team"] is not None else 2
         ]
+        if "box" in player:
+            box = player["box"]
+            cv2.rectangle(image, pt(box[:2]), pt(box[2:]), color, 1, cv2.LINE_AA)
         cv2.circle(image, pt(player["foot"]), 4, color, 2, cv2.LINE_AA)
     if info["ball"]:
         cv2.circle(image, pt(info["ball"]), 10, (240, 250, 255), 2, cv2.LINE_AA)
@@ -159,10 +173,41 @@ def render(path, output, fps, actual, events, progress, save_preview):
         cap.release()
 
 
-def analyze(path, output, fps, count, progress=lambda *_: None, save_preview=None):
+def analyze(
+    path,
+    output,
+    fps,
+    count,
+    progress=lambda *_: None,
+    save_preview=None,
+    *,
+    modules=None,
+):
     start = perf_counter()
-    samples, size, stride, actual = scan(path, fps, count, progress)
-    events = rank(path, samples, size, fps, stride)
+    config = Modules.parse(modules)
+    if config.neural:
+        state = availability()
+        if not state["ready"]:
+            raise ValueError(state["message"])
+    detector = Detector(config)
+
+    def scan_progress(ratio, message):
+        progress(
+            ratio * 0.68,
+            "正在融合 YOLO 与白顶帽球点" if config.ball == "fusion" else message,
+        )
+
+    samples, size, stride, actual = scan(path, fps, count, scan_progress, detector)
+    progress(0.69, "正在核对球员与出球位置")
+    selected = rank(path, samples, size, fps, stride, detector)
+    if config.timing == "refine":
+        from .contact import refine
+
+        rows = refine(path, selected, detector, size, fps, actual, progress)
+    else:
+        rows = [(*row, None) for row in selected]
+    events = [describe(*row, size, fps) for row in rows]
+    progress(1, "已完成候选验证")
     elapsed = perf_counter() - start
     if output is not None:
         render(path, output, fps, actual, events, progress, save_preview)
@@ -170,7 +215,9 @@ def analyze(path, output, fps, count, progress=lambda *_: None, save_preview=Non
     if count != actual:
         message += f" 容器标称 {count} 帧，实际读取 {actual} 帧。结果仅覆盖已解码画面。"
     return {
-        "version": "V008",
+        "version": "V011",
+        "modules": config.report(),
+        "model": detector.summary() if config.neural else None,
         "declared_frames": count,
         "mode": "broadcast_review",
         "status": "review_required",

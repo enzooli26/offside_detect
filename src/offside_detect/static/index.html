@@ -57,6 +57,25 @@
           </label>
           <label id="sample-box" hidden>本机样本<select id="samples"></select></label>
           <label>分析方式<select id="mode"><option value="broadcast">转播镜头 · 自动筛选与划线</option><option value="fixed">固定全景 · 鸟瞰分析</option><option value="manual">已有标注 · 标定与轨迹</option></select></label>
+          <section id="modules" aria-label="检测模块">
+            <div class="row"><b>检测模块</b><div><button id="classic">恢复传统</button><button id="enhance" disabled>全部增强</button></div></div>
+            <div class="switch" role="group" aria-label="足球检测">
+              <span>足球检测</span>
+              <label><input type="radio" name="ball" value="classic" checked>白顶帽</label>
+              <label><input type="radio" name="ball" value="fusion" disabled>YOLO 融合</label>
+            </div>
+            <div class="switch" role="group" aria-label="球员检测">
+              <span>球员检测</span>
+              <label><input type="radio" name="players" value="classic" checked>形态学</label>
+              <label><input type="radio" name="players" value="yolo" disabled>YOLO26n</label>
+            </div>
+            <div class="switch" role="group" aria-label="传球时刻">
+              <span>传球时刻</span>
+              <label><input type="radio" name="timing" value="classic" checked>固定回推</label>
+              <label><input type="radio" name="timing" value="refine">逐帧精检</label>
+            </div>
+            <div class="row"><small id="model-state" role="status">正在检查本地模型…</small><button id="download" hidden>下载模型</button></div>
+          </section>
           <div id="annotations" hidden><label>球场标定<input id="calibration" type="file" accept=".json"></label><label>事件与轨迹<input id="events" type="file" accept=".json"></label><label>干扰提示阈值<input id="threshold" type="number" value="0.7" min="0" max="1" step="0.05"></label></div>
           <button class="primary" id="start" disabled>开始分析 <span>→</span></button>
           <progress id="progress" value="0" max="100" hidden></progress>
@@ -66,6 +85,7 @@
       <section id="result" hidden>
         <div class="row bar"><h2 id="verdict">位置复核</h2><span id="margin" class="mono"></span></div>
         <div class="pad">
+          <div id="methods" hidden><small id="config"></small><div id="timing"></div></div>
           <p id="reason"></p>
           <div id="tools">
             <div class="pair"><label>进攻方向<select id="direction"><option value="right">向右 →</option><option value="left">向左 ←</option><option value="up">向上 ↑</option><option value="down">向下 ↓</option></select></label>
@@ -82,11 +102,13 @@
     </aside>
   </div>
   <section class="card strip" id="strip" hidden><div class="row bar"><h2>传球候选与复核</h2><small id="count"></small></div><div id="events-list"></div></section>
-  <footer class="row"><span>OFFSIDE STUDIO &nbsp; / &nbsp; V008</span><span>传统视觉 · OpenCV &nbsp; + &nbsp; NumPy</span></footer>
+  <footer class="row"><span>OFFSIDE STUDIO &nbsp; / &nbsp; V011</span><span>OpenCV &nbsp; / &nbsp; 可选 YOLO26n</span></footer>
 </main>
 <dialog id="guide"><form method="dialog"><button aria-label="关闭指南">×</button></form>
   <h2>如何复核一次传球</h2>
   <p>转播镜头适合短片。系统在草地上搜索移动亮点，按轨迹和触球距离筛选候选。镜头切换、遮挡和相似球衣可能导致误报或漏检。</p>
+  <p>转播模式默认使用传统算法，可独立切换三个模块。足球融合保留白顶帽亮点并加入模型球点，球员增强以检测框底部估计脚点。两项共用本机 YOLO26n，首次使用需安装 ONNX Runtime 并下载 AGPL-3.0 模型。</p>
+  <p>逐帧精检可独立使用。它在候选前后约半秒内追踪球员，检查球靠近脚点后是否离开。证据不足时保留原帧。增强选项会增加处理时间。</p>
   <p>点击候选，拖动滑块或用左右方向键找到队友传球的首次触球帧。可在没有候选的帧上直接补标。</p>
   <p>确认进攻方向和半场，依次点选接球人脚点、倒数第二名对手脚点及球的地面位置。对手排序包括守门员。沿禁区前沿、中线或球门线标两点，有条件时再加一条同方向场线。鼠标悬停可放大细节，点击已有标记按钮可重新选点。</p>
   <p>切换帧时暂存未保存的标记，刷新页面会丢失草稿。保存后在 JSON 的 reviews 中查看人工复核。正值表示沿进攻方向越过界限，单位为分析图像像素。视频保留自动候选，人工划线请单独保存画面。</p>

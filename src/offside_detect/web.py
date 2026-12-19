@@ -20,6 +20,7 @@ import numpy as np
 
 from .geometry import FieldCalibration
 from .automatic import analyze_video
+from .football import Modules, availability, download
 from .broadcast import analyze as analyze_broadcast, adjudicate as adjudicate_broadcast, read_frame
 from .pipeline import load_events, load_tracks, run_video
 from .renderer import render_frame
@@ -102,7 +103,7 @@ class Workspace:
             capture.release()
         return calibration, events, tracks, fps, count
 
-    def start(self, job_id: str, threshold: float, mode: str = "fixed") -> None:
+    def start(self, job_id: str, threshold: float, mode: str = "fixed", modules=None) -> None:
         with self.lock:
             if job_id not in self.jobs or self.jobs[job_id]["status"] != "uploading":
                 raise ValueError("任务不存在或已开始。")
@@ -117,6 +118,13 @@ class Workspace:
             if not video.is_file():
                 raise ValueError("请先导入比赛视频。")
             manual = any((directory / NAMES[kind]).is_file() for kind in ("calibration", "events"))
+            config = Modules.parse(modules)
+            if config != Modules() and (manual or mode != "broadcast"):
+                raise ValueError("可选检测模块仅支持转播镜头。")
+            if config.neural:
+                state = availability()
+                if not state["ready"]:
+                    raise ValueError(state["message"])
             if manual:
                 inputs = self.validate(job_id, threshold)
             else:
@@ -136,7 +144,7 @@ class Workspace:
         if manual:
             self.executor.submit(self.process, job_id, threshold, inputs)
         else:
-            self.executor.submit(self.process_automatic, job_id, fps, count, mode)
+            self.executor.submit(self.process_automatic, job_id, fps, count, mode, config.report())
 
     def adjudicate(self, job_id: str, payload: dict) -> dict:
         with self.lock:
@@ -154,7 +162,7 @@ class Workspace:
             job["result"] = result
             return result
 
-    def process_automatic(self, job_id: str, fps: float, count: int, mode: str) -> None:
+    def process_automatic(self, job_id: str, fps: float, count: int, mode: str, modules=None) -> None:
         directory = self.root / job_id
         self.update(job_id, status="running", progress=1, message="正在检查机位和球场线")
 
@@ -173,8 +181,9 @@ class Workspace:
 
         try:
             analyze = analyze_broadcast if mode == "broadcast" else analyze_video
+            kwargs = {"modules": modules} if mode == "broadcast" else {}
             result = analyze(directory / NAMES["video"], directory / "analysis.mp4",
-                                   fps, count, progress, save_preview)
+                                   fps, count, progress, save_preview, **kwargs)
             result["preview"] = "overview.jpg"
             (directory / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
             self.update(job_id, status="complete", progress=100, message="分析完成", result=result)
@@ -315,9 +324,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             route = urlsplit(self.path).path
             if route == "/api/health":
-                self.json_response({"app": "offside-studio-v008"})
+                self.json_response({"app": "offside-studio-v011"})
             elif route == "/api/samples":
-                self.json_response({"samples":[p.name for p in self.server.workspace.samples]})
+                self.json_response({"samples":[p.name for p in self.server.workspace.samples], "model": availability()})
             elif match := re.fullmatch(r"/api/samples/(\d+)\.jpg", route):
                 samples = self.server.workspace.samples
                 if int(match[1]) >= len(samples):
@@ -347,6 +356,17 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError) as error:
             self.json_response({"error": str(error)}, 400)
 
+    def settings(self, allow_empty=False):
+        length = int(self.headers.get("Content-Length", "0"))
+        if allow_empty and length == 0:
+            return {}
+        if not 0 < length <= 4096:
+            raise ValueError("请求参数无效。")
+        data = json.loads(self.rfile.read(length))
+        if not isinstance(data, dict):
+            raise ValueError("请求参数无效。")
+        return data
+
     def do_POST(self):
         try:
             if not self.trusted_request():
@@ -354,13 +374,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             route = urlsplit(self.path).path
             workspace = self.server.workspace
-            if route == "/api/jobs":
+            if route == "/api/model":
+                if availability()["download"]:
+                    download()
+                self.json_response(availability())
+            elif route == "/api/jobs":
                 self.json_response({"id": workspace.create()}, 201)
             elif match := re.fullmatch(r"/api/samples/(\d+)", route):
+                data = self.settings(allow_empty=True)
                 source = workspace.samples[int(match[1])]
                 job_id = workspace.create()
                 shutil.copyfile(source, workspace.root / job_id / NAMES["video"])
-                workspace.start(job_id, .7, "broadcast")
+                workspace.start(job_id, .7, "broadcast", data.get("modules"))
                 self.json_response({"id":job_id}, 202)
             elif route == "/api/demo":
                 self.json_response({"id": workspace.demo()}, 202)
@@ -395,11 +420,9 @@ class Handler(BaseHTTPRequestHandler):
                             workspace.uploads.discard((job_id, kind))
                 self.json_response({"ok": True})
             elif match := re.fullmatch(r"/api/jobs/([a-f0-9]{32})/start", route):
-                length = int(self.headers.get("Content-Length", "0"))
-                if not 0 < length <= 4096:
-                    raise ValueError("请求参数无效。")
-                data = json.loads(self.rfile.read(length))
-                workspace.start(match[1], float(data.get("threshold", .7)), str(data.get("mode", "fixed")))
+                data = self.settings()
+                workspace.start(match[1], float(data.get("threshold", .7)),
+                                str(data.get("mode", "fixed")), data.get("modules"))
                 self.json_response(workspace.snapshot(match[1]), 202)
             elif match := re.fullmatch(r"/api/jobs/([a-f0-9]{32})/review", route):
                 length = int(self.headers.get("Content-Length", "0"))

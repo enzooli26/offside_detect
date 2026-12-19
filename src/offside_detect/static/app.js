@@ -116,6 +116,12 @@ function draw() {
   if (!editing && !reviewed()) {
     for (const p of at()?.evidence.players || []) {
       context.beginPath();
+      if (p.box) {
+        const [x, y, u, v] = p.box;
+        context.strokeStyle = ["#50c7ffa8", "#ffc27ca8"][p.team] || "#ffffff75";
+        context.lineWidth = 0.9;
+        context.strokeRect(x, y, u - x, v - y);
+      }
       context.arc(...p.foot, 2.7, 0, Math.PI * 2);
       context.fillStyle = ["#50c7ff", "#ffc27c"][p.team] || "#ddd";
       context.fill();
@@ -309,6 +315,20 @@ function seek(index) {
   const event = at(),
     review = reviewed(),
     evidence = event?.evidence;
+  const timing = event?.timing;
+  $("timing").textContent =
+    timing?.status === "refined"
+      ? "精检 F" +
+        timing.coarse_frame +
+        " → F" +
+        event.frame +
+        " · " +
+        (timing.ball_source === "observed" ? "观测球点" : "轨迹推算球点")
+      : timing?.status === "fallback"
+        ? "精检证据不足 · 保留 F" + event.frame
+        : timing?.status === "skipped"
+          ? "静止回放 · 跳过精检"
+          : "";
   $("caption").hidden = true;
   estimate = review?.measurement || evidence?.estimate;
   $("verdict").textContent = labels[review?.status || event?.status] || "逐帧复核";
@@ -391,6 +411,17 @@ function complete(data) {
   for (const id of ["downloads", "strip", "result"]) show(id);
   show("transport", broadcast());
   show("tools", broadcast());
+  show("methods", !!result.modules);
+  if (result.modules) {
+    $("config").textContent = ["ball", "players", "timing"]
+      .map((name) => {
+        const label = document.querySelector(
+          `#modules input[name="${name}"][value="${result.modules[name]}"]`,
+        ).parentElement;
+        return label.textContent.trim();
+      })
+      .join("  ·  ");
+  }
   canvas.classList.toggle("edit", broadcast());
   $("local").pause();
   $("summary").textContent =
@@ -406,16 +437,67 @@ function complete(data) {
   $("seek").max = result.frames_read - 1;
   seek(result.events[0]?.frame || 0);
 }
+let model = { ready: false };
+function selectedModules() {
+  return Object.fromEntries(
+    Array.from(document.querySelectorAll("#modules input:checked"), (el) => [el.name, el.value]),
+  );
+}
+function updateModules() {
+  show("modules", $("mode").value === "broadcast");
+  $("model-state").textContent = model.message || "正在检查本地模型…";
+  show("download", !!model.download);
+  for (const el of document.querySelectorAll(
+    '#modules input[value="fusion"], #modules input[value="yolo"], #enhance',
+  ))
+    el.disabled = busy || !model.ready;
+  $("modules").querySelector('input[value="refine"]').disabled = busy || !!model.outdated;
+  $("download").disabled = busy;
+  $("classic").disabled = busy;
+  if ($("mode").value === "broadcast") {
+    const config = selectedModules();
+    $("hint").textContent =
+      config.ball === "fusion" || config.players === "yolo"
+        ? "本机 CPU 推理耗时较长。两项 YOLO 检测共用模型，结果仍需人工复核。"
+        : config.timing === "refine"
+          ? "按原帧率追踪球与脚点，证据不足时保留粗定位帧。"
+          : "使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。";
+  } else
+    $("hint").textContent =
+      $("mode").value === "fixed" ? "请使用边界与中线清晰的固定全景视频。" : "请同时提供标定和事件 JSON。";
+}
+$("modules").onchange = updateModules;
+for (const preset of ["classic", "enhance"]) {
+  $(preset).onclick = () => {
+    for (const el of document.querySelectorAll("#modules input"))
+      if ((el.value === "classic") === (preset === "classic")) el.checked = true;
+    updateModules();
+  };
+}
+$("download").onclick = async () => {
+  lock(true);
+  show("progress", false);
+  message("正在从 Hugging Face 下载并校验 YOLO26n…");
+  try {
+    model = await api("/api/model", "");
+    message(model.message, !model.ready);
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    lock(false);
+  }
+};
 function lock(value) {
   busy = value;
   for (const el of document.querySelectorAll("#setup input,#setup select,#demo")) el.disabled = value;
   $("mode").disabled = value || (!file && $("samples").value !== "");
   $("start").disabled = value || (!file && $("samples").value === "");
+  updateModules();
   show("progress", value);
 }
 function fail(e) {
   lock(false);
-  localStorage.removeItem("jobV8");
+  localStorage.removeItem("jobV11");
   message(e.message, true);
 }
 async function poll() {
@@ -440,7 +522,7 @@ async function start(demo) {
   try {
     if (demo || !file) {
       const path = demo ? "/api/demo" : "/api/samples/" + $("samples").value;
-      job = (await api(path, "")).id;
+      job = (await api(path, demo ? "" : JSON.stringify({ modules: selectedModules() }))).id;
     } else {
       const mode = $("mode").value;
       const kinds = mode === "manual" ? ["video", "calibration", "events"] : ["video"];
@@ -452,11 +534,12 @@ async function start(demo) {
         base + "start",
         JSON.stringify({
           mode: mode === "broadcast" ? mode : "fixed",
+          modules: mode === "broadcast" ? selectedModules() : undefined,
           threshold: Number($("threshold").value),
         }),
       );
     }
-    localStorage.setItem("jobV8", job);
+    localStorage.setItem("jobV11", job);
     poll();
   } catch (error) {
     fail(error);
@@ -464,7 +547,10 @@ async function start(demo) {
 }
 $("start").onclick = () => start(false);
 $("demo").onclick = () => start(true);
-$("mode").onchange = () => show("annotations", $("mode").value === "manual");
+$("mode").onchange = () => {
+  show("annotations", $("mode").value === "manual");
+  updateModules();
+};
 function choose(f) {
   if (!f || busy) return;
   file = f;
@@ -516,14 +602,14 @@ $("samples").onchange = sample;
 $("help").onclick = () => $("guide").showModal();
 $("reset").onclick = () => {
   if (drafts.size && !confirm("新建分析会放弃未保存的标记，继续吗？")) return;
-  localStorage.removeItem("jobV8");
+  localStorage.removeItem("jobV11");
   location.reload();
 };
 $("stop").onclick = async () => {
   if (!confirm("关闭本机工作台？再次双击启动文件可重新打开。")) return;
   clearTimeout(timer);
   await api("/api/shutdown", "");
-  localStorage.removeItem("jobV8");
+  localStorage.removeItem("jobV11");
   document.body.replaceChildren();
   const note = document.createElement("main");
   note.className = "wrap intro";
@@ -531,8 +617,11 @@ $("stop").onclick = async () => {
   document.body.append(note);
 };
 async function init() {
-  job = localStorage.getItem("jobV8");
-  const { samples } = await api("/api/samples");
+  job = localStorage.getItem("jobV11");
+  const { samples, model: state } = await api("/api/samples");
+  model = state || { ready: false, message: "请重新双击启动文件以使用新版检测模块。" };
+  if (!state) model.outdated = true;
+  updateModules();
   $("samples").add(new Option("自行导入视频", ""));
   samples.forEach((name, i) => $("samples").add(new Option(name, String(i))));
   show("sample-box", !!samples.length);

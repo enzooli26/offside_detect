@@ -1,0 +1,223 @@
+{
+  "version": "V011",
+  "modules": {
+    "ball": "fusion",
+    "players": "yolo",
+    "timing": "refine"
+  },
+  "opencv": "4.13.0",
+  "threads": 2,
+  "rendered": false,
+  "rows": [
+    {
+      "file": "ext0-full.mp4",
+      "sha256": "6f260825fd08911828a68fa66bab03ff5fdd0fe76785a2fbdaa21d16e8d05309",
+      "declared_frames": 244,
+      "decoded_frames": 244,
+      "fps": 30.0,
+      "detection_s": 12.227,
+      "replay_reference": null,
+      "candidate_within_250ms": null,
+      "events": [
+        [
+          14,
+          "flight",
+          "review_required"
+        ],
+        [
+          34,
+          "flight",
+          "review_required"
+        ],
+        [
+          59,
+          "flight",
+          "review_required"
+        ],
+        [
+          99,
+          "flight",
+          "review_required"
+        ],
+        [
+          145,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          170,
+          "flight",
+          "estimate_ahead"
+        ],
+        [
+          187,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          216,
+          "flight",
+          "review_required"
+        ]
+      ]
+    },
+    {
+      "file": "ext1-full.mp4",
+      "sha256": "da005d16570a15e54e360b607ff24548e2a8207eb0bea1e8df483263ce932691",
+      "declared_frames": 203,
+      "decoded_frames": 203,
+      "fps": 24.959016393442624,
+      "detection_s": 5.172,
+      "replay_reference": 56,
+      "candidate_within_250ms": false,
+      "events": [
+        [
+          19,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          34,
+          "flight",
+          "estimate_ahead"
+        ],
+        [
+          157,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          174,
+          "flight",
+          "estimate_ahead"
+        ]
+      ]
+    },
+    {
+      "file": "ext2-full.mp4",
+      "sha256": "11e0e85cafffe9f7f2312980eed9efaf0d66a2dfb5593859d0fd0774dcf33419",
+      "declared_frames": 559,
+      "decoded_frames": 450,
+      "fps": 25.0,
+      "detection_s": 9.84,
+      "replay_reference": 108,
+      "candidate_within_250ms": true,
+      "events": [
+        [
+          1,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          19,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          33,
+          "flight",
+          "review_required"
+        ],
+        [
+          42,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          63,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          77,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          108,
+          "freeze",
+          "review_required"
+        ],
+        [
+          340,
+          "flight",
+          "estimate_behind"
+        ]
+      ]
+    },
+    {
+      "file": "ext3-full.mp4",
+      "sha256": "91fdf6ede0286f8836f699b403275995e1de1b596ec26036043de6df18911de5",
+      "declared_frames": 149,
+      "decoded_frames": 149,
+      "fps": 30.0,
+      "detection_s": 4.182,
+      "replay_reference": 50,
+      "candidate_within_250ms": false,
+      "events": [
+        [
+          0,
+          "flight",
+          "estimate_ahead"
+        ],
+        [
+          98,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          122,
+          "flight",
+          "estimate_close"
+        ]
+      ]
+    },
+    {
+      "file": "ext4-full.mp4",
+      "sha256": "22d412269eb350b17e9bbac6c236992b5c823f58ce93973a4f7e9e3fb367098d",
+      "declared_frames": 168,
+      "decoded_frames": 168,
+      "fps": 25.0,
+      "detection_s": 6.108,
+      "replay_reference": 43,
+      "candidate_within_250ms": true,
+      "events": [
+        [
+          8,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          42,
+          "freeze",
+          "review_required"
+        ],
+        [
+          65,
+          "flight",
+          "estimate_behind"
+        ],
+        [
+          86,
+          "flight",
+          "estimate_ahead"
+        ],
+        [
+          115,
+          "flight",
+          "review_required"
+        ],
+        [
+          128,
+          "flight",
+          "estimate_ahead"
+        ],
+        [
+          143,
+          "flight",
+          "estimate_behind"
+        ]
+      ]
+    }
+  ]
+}
