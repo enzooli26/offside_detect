@@ -7,7 +7,7 @@ import numpy as np
 
 from .geometry import FieldCalibration
 from .models import PlayerObservation
-from .rules import EffectivePoint, OffsideDecision, effective_point
+from .rules import OffsideDecision, effective_point
 
 
 PART_COLORS = {

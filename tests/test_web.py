@@ -96,6 +96,36 @@ class WebTests(unittest.TestCase):
         self.assertEqual(code, 400)
         self.assertIn("超出", json.loads(data)["error"])
 
+    def test_broadcast_scrub_and_supplement_missing_contact(self):
+        path = Path(self.directory.name) / "empty-pitch.mp4"
+        writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"mp4v"), 15, (640, 360))
+        self.assertTrue(writer.isOpened())
+        for _ in range(12):
+            writer.write(np.full((360, 640, 3), (31, 140, 70), np.uint8))
+        writer.release()
+        _, body = self.request("POST", "/api/jobs")
+        job_id = json.loads(body)["id"]
+        base = "/api/jobs/" + job_id
+        self.assertEqual(self.request("POST", base+"/video", path.read_bytes())[0], 200)
+        self.assertEqual(self.request("POST", base+"/start", b'{"mode":"invalid"}')[0], 400)
+        self.assertEqual(self.request("POST", base+"/start", b'{"mode":"broadcast"}')[0], 202)
+        result = self.wait_for_job(job_id)["result"]
+        self.assertEqual(result["events"], [])
+        self.assertEqual(self.request("GET", base+"/frames/12")[0], 400)
+        self.assertTrue(self.request("GET", base+"/frames/11")[1].startswith(bytes.fromhex("ffd8")))
+        self.assertEqual(self.request("GET", f"/files/{job_id}/analysis.mp4")[0], 200)
+        data = dict(frame=7, direction="right", half="opponent", attacker=[390,220],
+                    defender=[345,100], ball=[120,210], reference=[100,40,100,300])
+        for x, status in [(390, "offside_position_candidate"), (250, "ground_onside")]:
+            data["attacker"][0] = x
+            code, body = self.request("POST", base+"/review", json.dumps(data).encode())
+            self.assertEqual(code, 200, body)
+            self.assertEqual(json.loads(body)["reviews"][0]["status"], status)
+        saved = json.loads(self.request("GET", f"/files/{job_id}/report.json")[1])
+        self.assertEqual(len(saved["reviews"]), 1)
+        self.assertEqual(saved["reviews"][0]["measurement"]["margin_px"], -95)
+        self.assertEqual(saved["events"], [])
+
     def test_page_and_cross_origin_and_private_inputs(self):
         code, body = self.request("GET", "/")
         self.assertEqual(code, 200)

@@ -90,8 +90,8 @@ def evaluate(event: DecisionEvent, calibration: FieldCalibration, interference_t
             points,
             ball_field_point=ball,
         )
-    if ball is None and event.ball_image_point is not None and event.ball_is_on_ground:
-        ball = calibration.image_to_field(event.ball_image_point)
+    if not attackers:
+        return OffsideDecision("position_uncertain", "进攻队员缺少可定位的有效部位。", points, ball_field_point=ball)
     if ball is None:
         return OffsideDecision(
             "insufficient_ball_position",
@@ -109,21 +109,12 @@ def evaluate(event: DecisionEvent, calibration: FieldCalibration, interference_t
         if _directed_y(p.field_point, event.attack_direction, calibration.length_m) > halfway
         and _directed_y(p.field_point, event.attack_direction, calibration.length_m) > threshold
     ]
-    if not offside:
-        return OffsideDecision(
-            "onside",
-            "未发现越位位置。",
-            points,
-            second_last,
-            ball,
-            offside_line_y=threshold if event.attack_direction == 1 else calibration.length_m - threshold,
-        )
     receiving = [p for p in offside if p.player.receives_pass]
     uncertain = [
         p
         for p in attackers
-        if _directed_y(p.field_point, event.attack_direction, calibration.length_m) > halfway
-        and abs(_directed_y(p.field_point, event.attack_direction, calibration.length_m) - threshold)
+        if p.uncertainty_m + second_last.uncertainty_m > 0
+        and abs(_directed_y(p.field_point, event.attack_direction, calibration.length_m) - max(halfway, threshold))
         <= p.uncertainty_m + second_last.uncertainty_m
     ]
     if uncertain:
@@ -135,6 +126,11 @@ def evaluate(event: DecisionEvent, calibration: FieldCalibration, interference_t
             ball,
             [p.player.player_id for p in offside],
             [p.player.player_id for p in receiving],
+            offside_line_y=threshold if event.attack_direction == 1 else calibration.length_m - threshold,
+        )
+    if not offside:
+        return OffsideDecision(
+            "onside", "未发现越位位置。", points, second_last, ball,
             offside_line_y=threshold if event.attack_direction == 1 else calibration.length_m - threshold,
         )
     if receiving:

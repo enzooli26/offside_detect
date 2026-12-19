@@ -1,3 +1,3 @@
-"""Fixed-camera football offside analysis prototype."""
+"""Classical football offside review for broadcast and fixed-camera video."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

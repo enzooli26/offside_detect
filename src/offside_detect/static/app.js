@@ -1,190 +1,548 @@
 "use strict";
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 const labels = {
-  onside: ["未发现越位位置", ""], offside_receiver: ["越位接球候选", "danger"],
-  offside_interference: ["干扰概率达阈值 · 待复核", "warn"],
-  potential_interference: ["疑似干扰 · 待复核", "warn"],
-  position_uncertain: ["位置不确定", "warn"],
-  insufficient_defensive_visibility: ["防线不完整", "neutral"],
-  insufficient_ball_position: ["球位置不足", "neutral"],
-  calibration_uncertain: ["场线标定待复核", "warn"],
-  ground_onside: ["脚点未越线", ""],
-  contact_uncertain: ["触球关系待复核", "warn"],
-  direction_uncertain: ["进攻方向待复核", "warn"]
+  onside: "未发现越位位置",
+  offside_receiver: "越位接球候选",
+  ground_onside: "脚点未越位",
+  offside_interference: "干扰待复核",
+  potential_interference: "疑似干扰",
+  position_uncertain: "接近位置线",
+  insufficient_defensive_visibility: "防线不完整",
+  insufficient_ball_position: "球位置不足",
+  calibration_uncertain: "标定待复核",
+  contact_uncertain: "触球待复核",
+  direction_uncertain: "方向待复核",
+  estimate_ahead: "疑似越线",
+  estimate_behind: "预计在线后",
+  estimate_close: "接近位置线",
+  review_required: "候选待复核",
+  half_uncertain: "半场待确认",
+  offside_position_candidate: "越位位置候选",
 };
-let busy = false, pollTimer, lastResult = null, currentId = null;
-function feedback(message, error = false) {
-  $("feedback").textContent = message;
+const names = [
+  "接球人 A",
+  "倒数第二人 D",
+  "球 B",
+  "场线 1 · 起点",
+  "场线 1 · 终点",
+  "场线 2 · 起点",
+  "场线 2 · 终点",
+];
+const drafts = new Map();
+const loupe = $("loupe"),
+  zoom = loupe.getContext("2d");
+const canvas = $("picture"),
+  context = canvas.getContext("2d");
+let job,
+  result,
+  file,
+  url,
+  image,
+  frame = 0,
+  active = 0,
+  dots = [],
+  estimate,
+  original = false;
+let busy = false,
+  editing = false,
+  visible = true,
+  requestId = 0,
+  timer,
+  debounce,
+  loaded = false,
+  saving = false;
+const broadcast = () => result?.mode === "broadcast_review";
+const files = () => "/files/" + job + "/";
+const at = () => result?.events.find((e) => e.frame === frame);
+const reviewed = () => result?.reviews?.find((e) => e.frame === frame);
+const time = (seconds) =>
+  String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + (seconds % 60).toFixed(2).padStart(5, "0");
+function message(text = "", error = false) {
+  $("feedback").textContent = text;
   $("feedback").classList.toggle("error", error);
 }
-function setBusy(value) {
-  busy = value;
-  ["video", "calibration", "events", "threshold", "demo", "clear-manual"].forEach(id => $(id).disabled = value);
-  const manualFiles = ["calibration", "events"].filter(id => $(id).files.length).length;
-  $("generate").disabled = value || !$("video").files.length || manualFiles === 1;
-  $("generate").textContent = value ? "正在处理，请稍候…" : "开始分析 →";
-}
-async function api(url, options = {}) {
-  const response = await fetch(url, options);
-  let data;
-  try { data = await response.json(); } catch { throw new Error("服务返回异常，请重新打开工作台。"); }
-  if (!response.ok) throw new Error(data.error || "请求失败");
+async function api(path, body) {
+  const resp = await fetch(path, body === undefined ? {} : { method: "POST", body });
+  const data = await resp.json();
+  if (!resp.ok) throw Error(data.error || "请求失败");
   return data;
 }
-function progress(value, text) {
-  $("progress-wrap").hidden = false;
-  $("progress").value = value;
-  $("progress-number").textContent = `${value}%`;
-  $("progress-label").textContent = text;
+function show(id, yes = true) {
+  $(id).toggleAttribute("hidden", !yes);
 }
-function resetResult() {
-  lastResult = null;
-  $("result-image").hidden = true; $("placeholder").toggleAttribute("hidden", false);
-  $("view-state").textContent = "生成中"; $("view-state").classList.remove("ready");
-  $("event-list").replaceChildren();
-  const row = $("event-list").insertRow(); const cell = row.insertCell();
-  cell.colSpan = 6; cell.className = "empty"; cell.textContent = "正在准备新一份分析…";
-  $("event-count").textContent = "0 个事件";
-  ["download-video", "download-report"].forEach(id => {
-    $(id).removeAttribute("href"); $(id).classList.add("disabled"); $(id).setAttribute("aria-disabled", "true");
-  });
-  $("source-details").hidden = true;
-  $("frame-label").textContent = "EVENT FRAME / —";
-  $("image-caption").textContent = "视图示意 · 等待新结果";
-  $("result-title").textContent = "正在生成分析";
-  $("result-description").textContent = "处理完成后显示实际事件帧。";
+function stage(id, caption) {
+  for (const key of ["picture", "pitch", "local"]) show(key, key === id);
+  $("caption").textContent = caption || "";
+  show("caption", !!caption);
 }
-function fail(error) {
-  clearTimeout(pollTimer); setBusy(false);
-  feedback(error.message || String(error), true);
-  $("view-state").textContent = "请检查输入";
-  $("result-title").textContent = "本次分析未完成";
-  $("result-description").textContent = "请根据左侧提示检查文件后重试。";
-  localStorage.removeItem("offsideJob");
-}
-function upload(url, file) {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest(); xhr.open("POST", url);
-    xhr.upload.onprogress = event => { if (event.lengthComputable) progress(Math.round(event.loaded / event.total * 100), `正在导入 ${file.name}`); };
-    xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) resolve(); else { let text = "文件导入失败"; try { text = JSON.parse(xhr.responseText).error; } catch {} reject(new Error(text)); } };
-    xhr.onerror = () => reject(new Error("连接中断，请确认本地工作台仍在运行。"));
-    xhr.send(file);
-  });
-}
-async function poll(id) {
+async function load(src, caption) {
+  const token = ++requestId;
+  loupe.hidden = true;
+  loaded = false;
+  const incoming = new Image();
+  incoming.src = src;
   try {
-    const job = await api(`/api/jobs/${id}`);
-    progress(job.progress, job.message);
-    feedback(job.message);
-    if (job.status === "complete") {
-      showResult(id, job.result); setBusy(false); return;
-    }
-    if (job.status === "failed") throw new Error(job.message);
-    pollTimer = setTimeout(() => poll(id), 800);
-  } catch (error) { fail(error); }
+    await incoming.decode();
+  } catch {
+    if (token === requestId) message("画面无法加载，请尝试另一帧。", true);
+    return;
+  }
+  if (token !== requestId) return;
+  image = incoming;
+  loaded = true;
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  stage("picture", caption);
+  draw();
 }
-function formatTime(seconds) {
-  const m = Math.floor(seconds / 60), s = (seconds % 60).toFixed(2).padStart(5, "0");
-  return `${String(m).padStart(2, "0")}:${s}`;
-}
-function selectEvent(index) {
-  const event = lastResult.events[index]; const base = `/files/${currentId}/`;
-  $("placeholder").toggleAttribute("hidden", true); $("result-image").hidden = false;
-  $("result-image").src = base + event.preview;
-  $("source-image").src = base + event.source;
-  $("source-details").hidden = false;
-  $("frame-label").textContent = `FRAME ${String(event.frame).padStart(6, "0")} / ${formatTime(event.time_seconds)}`;
-  $("image-caption").textContent = `事件 ${String(index + 1).padStart(2, "0")} · ${(labels[event.status] || [event.status])[0]}`;
-  $("result-title").textContent = (labels[event.status] || [event.status])[0];
-  $("result-description").textContent = event.message;
-  [...$("event-list").rows].forEach((row, i) => row.classList.toggle("selected", i === index));
-}
-function showResult(id, result) {
-  currentId = id; lastResult = result;
-  $("view-state").textContent = "已生成"; $("view-state").classList.add("ready");
-  $("view-type").textContent = result.output_view === "source_review" ? "原始画面复核" : "球场平面";
-  $("event-count").textContent = `${result.events.length} 个事件`;
-  $("event-list").replaceChildren();
-  result.events.forEach((event, i) => {
-    const row = $("event-list").insertRow();
-    const status = labels[event.status] || [event.status, "neutral"];
-    [String(i + 1).padStart(2, "0"), formatTime(event.time_seconds), `# ${event.frame}`].forEach(text => { row.insertCell().textContent = text; });
-    const badge = document.createElement("span"); badge.className = `badge ${status[1]}`; badge.textContent = status[0]; row.insertCell().append(badge);
-    row.insertCell().textContent = event.offside_players.join("、") || event.receiver_candidate || "—";
-    const button = document.createElement("button"); button.className = "text-button"; button.textContent = "查看 ↗";
-    button.setAttribute("aria-label", `查看事件 ${i + 1}`); row.insertCell().append(button);
-    row.onclick = () => selectEvent(i);
-  });
-  [["download-video", "analysis.mp4"], ["download-report", "report.json"]].forEach(([idName, name]) => {
-    $(idName).href = `/files/${id}/${name}`; $(idName).classList.remove("disabled"); $(idName).setAttribute("aria-disabled", "false");
-  });
-  if (result.events.length) {
-    selectEvent(0);
-  } else {
-    const cell = $("event-list").insertRow().insertCell();
-    cell.colSpan = 6;
-    cell.className = "empty";
-    cell.textContent = result.message;
-    $("result-title").textContent = "需要复核";
-    $("result-description").textContent = result.message;
-    $("frame-label").textContent = "FRAME 000000";
-    $("image-caption").textContent = "结果视频首帧";
-    if (result.preview) {
-      $("placeholder").toggleAttribute("hidden", true);
-      $("result-image").hidden = false;
-      $("result-image").src = `/files/${id}/${result.preview}`;
+function draw() {
+  if (!image || !loaded) return;
+  context.drawImage(image, 0, 0);
+  if (!broadcast() || !visible) return;
+  const [w, h] = result.review_size;
+  context.save();
+  context.scale(canvas.width / w, canvas.height / h);
+  function line(a, b, color, dashed = false) {
+    if (!a || !b) return;
+    context.beginPath();
+    context.moveTo(...a);
+    context.lineTo(...b);
+    context.strokeStyle = color;
+    context.setLineDash(dashed ? [6, 4] : []);
+    context.lineWidth = 1.8;
+    context.stroke();
+    context.setLineDash([]);
+  }
+  if (!editing && !reviewed()) {
+    for (const p of at()?.evidence.players || []) {
+      context.beginPath();
+      context.arc(...p.foot, 2.7, 0, Math.PI * 2);
+      context.fillStyle = ["#50c7ff", "#ffc27c"][p.team] || "#ddd";
+      context.fill();
     }
   }
-  feedback(result.message || `完成 · ${result.frames_read} 帧 · ${result.events.length} 个事件。`);
+  if (estimate) line(...estimate.line, "#c0ff61");
+  line(dots[3], dots[4], "#eef4ec", true);
+  line(dots[5], dots[6], "#eef4ec", true);
+  dots.forEach((p, i) => {
+    if (!p) return;
+    context.beginPath();
+    context.arc(...p, i < 3 ? 5 : 3, 0, Math.PI * 2);
+    context.fillStyle = ["#ff9857", "#43c6ff", "#fff"][i] || "#edf2ae";
+    context.strokeStyle = "#14202c";
+    context.lineWidth = 1.4;
+    context.fill();
+    context.stroke();
+    if (i < 3) {
+      context.font = "bold 11px Arial";
+      context.lineWidth = 2.8;
+      const text = ["A", "D", "B"][i],
+        x = p[0] > w - 20 ? p[0] - 14 : p[0] + 7,
+        y = p[1] < 12 ? p[1] + 14 : p[1] - 5;
+      context.strokeText(text, x, y);
+      context.fillText(text, x, y);
+    }
+  });
+  context.restore();
 }
-$("clear-manual").onclick = () => {
-  for (const id of ["calibration", "events"]) {
-    $(id).value = "";
-    $(id).dispatchEvent(new Event("change"));
+function pointButtons() {
+  $("points").replaceChildren(
+    ...names.map((name, i) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.classList.toggle("done", !!dots[i]);
+      b.classList.toggle("active", active === i);
+      b.onclick = () => {
+        active = i;
+        pointButtons();
+      };
+      return b;
+    }),
+  );
+}
+function edit() {
+  drafts.set(frame, { dots, active, half: $("half").value, direction: $("direction").value });
+  estimate = null;
+  editing = true;
+  visible = true;
+  $("toggle").textContent = "隐藏标记";
+  $("verdict").textContent = "正在标记";
+  message("当前帧有未保存的标记。");
+  $("margin").textContent = "";
+  $("reason").textContent = "确认触球、半场及防线。保存时按该帧的标记重新计算。";
+  pointButtons();
+  draw();
+}
+function pointer(e) {
+  if (!broadcast() || !loaded || saving) return;
+  const box = canvas.getBoundingClientRect();
+  const scale = Math.min(box.width / canvas.width, box.height / canvas.height);
+  const x = (e.clientX - box.left - box.width / 2) / scale / canvas.width + 0.5;
+  const y = (e.clientY - box.top - box.height / 2) / scale / canvas.height + 0.5;
+  if (x < 0 || x >= 1 || y < 0 || y >= 1) return;
+  return [x, y, scale];
+}
+canvas.onpointerleave = () => {
+  loupe.hidden = true;
+};
+canvas.onpointermove = (e) => {
+  const point = pointer(e);
+  if (!point || e.pointerType !== "mouse") {
+    loupe.hidden = true;
+    return;
+  }
+  const [x, y, scale] = point;
+  loupe.hidden = false;
+  loupe.classList.toggle("left", x > 0.55);
+  const side = 48 / scale;
+  zoom.fillStyle = "#101618";
+  zoom.fillRect(0, 0, 144, 144);
+  zoom.drawImage(
+    image,
+    x * canvas.width - side / 2,
+    y * canvas.height - side / 2,
+    side,
+    side,
+    0,
+    0,
+    144,
+    144,
+  );
+  zoom.beginPath();
+  zoom.moveTo(61, 72);
+  zoom.lineTo(83, 72);
+  zoom.moveTo(72, 61);
+  zoom.lineTo(72, 83);
+  zoom.strokeStyle = "#0009";
+  zoom.lineWidth = 3;
+  zoom.stroke();
+  zoom.strokeStyle = "#c0ff61";
+  zoom.lineWidth = 1;
+  zoom.stroke();
+};
+canvas.onclick = (e) => {
+  const point = pointer(e);
+  if (!point) return;
+  const [x, y] = point;
+  dots[active] = [x * result.review_size[0], y * result.review_size[1]].map((v) => Math.floor(v * 10) / 10);
+  active = (active + 1) % 7;
+  edit();
+};
+$("half").onchange = $("direction").onchange = edit;
+$("clear").onclick = () => {
+  dots = [];
+  active = 0;
+  edit();
+};
+$("toggle").onclick = () => {
+  visible = !visible;
+  $("toggle").textContent = visible ? "隐藏标记" : "显示标记";
+  draw();
+};
+$("png").onclick = () => {
+  if (!loaded) return;
+  const link = document.createElement("a");
+  link.download = "review-" + frame + ".png";
+  link.href = canvas.toDataURL();
+  link.click();
+};
+$("save").onclick = async () => {
+  if (!loaded || saving) return;
+  if (![0, 1, 2, 3, 4].every((i) => dots[i]) || !!dots[5] !== !!dots[6]) {
+    message("请补齐三处位置和每条参考线的两个端点。", true);
+    return;
+  }
+  const data = {
+    frame,
+    direction: $("direction").value,
+    half: $("half").value,
+    attacker: dots[0],
+    defender: dots[1],
+    ball: dots[2],
+    reference: [...dots[3], ...dots[4]],
+    second: dots[5] ? [...dots[5], ...dots[6]] : null,
+  };
+  try {
+    saving = true;
+    result = await api("/api/jobs/" + job + "/review", JSON.stringify(data));
+    drafts.delete(data.frame);
+    saving = false;
+    seek(data.frame);
+    message("复核已保存到 JSON。可单独保存划线画面。");
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    saving = false;
   }
 };
-for (const id of ["video", "calibration", "events"]) {
-  $(id).addEventListener("change", () => {
-    const file = $(id).files[0];
-    $(id === "video" ? "video-name" : `${id}-name`).textContent = file ? file.name : "尚未选择";
-    if (id === "video" && file) $("video-detail").textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB · 已选择`;
-    setBusy(busy);
-  });
+function list() {
+  const rows = [
+    ...result.events.filter((e) => !result.reviews?.some((r) => r.frame === e.frame)),
+    ...(result.reviews || []),
+  ].sort((a, b) => a.frame - b.frame);
+  $("count").textContent =
+    result.events.length + " 个自动或导入事件 · " + (result.reviews || []).length + " 次复核";
+  $("events-list").replaceChildren(
+    ...rows.map((item) => {
+      const button = document.createElement("button"),
+        tag = document.createElement("small");
+      tag.textContent = time(item.time_seconds) + "  /  F" + item.frame;
+      button.append(tag, (item.method ? "已复核 · " : "") + (labels[item.status] || "待复核"));
+      button.classList.toggle("active", item.frame === frame);
+      button.onclick = () => seek(item.frame);
+      return button;
+    }),
+  );
+  if (!rows.length) $("events-list").textContent = result.message;
 }
-$("video-drop").ondragover = event => { event.preventDefault(); if (!busy) $("video-drop").classList.add("dragging"); };
-$("video-drop").ondragleave = () => $("video-drop").classList.remove("dragging");
-$("video-drop").ondrop = event => {
-  event.preventDefault(); $("video-drop").classList.remove("dragging");
-  if (busy || event.dataTransfer.files.length !== 1) return;
-  $("video").files = event.dataTransfer.files; $("video").dispatchEvent(new Event("change"));
+function seek(index) {
+  if (!result || saving) return;
+  clearTimeout(debounce);
+  frame = Math.min(result.frames_read - 1, Math.max(0, index));
+  editing = false;
+  visible = true;
+  original = false;
+  $("seek").value = frame;
+  $("toggle").textContent = "隐藏标记";
+  $("clock").textContent = time(frame / result.fps);
+  $("frame-label").textContent = "F " + frame + " / " + (result.frames_read - 1);
+  const event = at(),
+    review = reviewed(),
+    evidence = event?.evidence;
+  $("caption").hidden = true;
+  estimate = review?.measurement || evidence?.estimate;
+  $("verdict").textContent = labels[review?.status || event?.status] || "逐帧复核";
+  $("reason").textContent = review
+    ? "人工标记 · " +
+      (estimate.projection === "vanishing_point" ? "双线透视" : "平行近似") +
+      " · 界限由" +
+      (estimate.boundary === "ball" ? "球" : "对手") +
+      "决定。脚点结果仅供复核。"
+    : event?.message || (broadcast() ? "当前帧没有候选。可直接在画面中补标。" : result.message);
+  if (review && event)
+    $("reason").textContent += " 原自动提示为「" + (labels[event.status] || "待复核") + "」。";
+  $("margin").textContent = estimate
+    ? (estimate.margin_px > 0 ? "+" : "") + estimate.margin_px.toFixed(1) + " px"
+    : "";
+  $("direction").value = estimate?.direction || evidence?.direction || "right";
+  $("half").value = review?.half || "unknown";
+  dots = estimate
+    ? [
+        estimate.attacker,
+        estimate.defender,
+        estimate.ball,
+        estimate.reference.slice(0, 2),
+        estimate.reference.slice(2),
+      ]
+    : [null, null, evidence?.ball];
+  if (estimate?.second) dots.push(estimate.second.slice(0, 2), estimate.second.slice(2));
+  active = 0;
+  pointButtons();
+  list();
+  message();
+  const draft = drafts.get(frame);
+  if (draft) {
+    dots = draft.dots;
+    active = draft.active;
+    $("direction").value = draft.direction;
+    $("half").value = draft.half;
+    edit();
+    message("已恢复该帧的未保存标记。");
+  }
+  show("original", !!event && !broadcast());
+  $("original").textContent = "查看原始帧";
+  if (broadcast())
+    load(
+      "/api/jobs/" + job + "/frames/" + frame,
+      review ? "人工复核" : event ? "自动候选 · 待确认" : "原始画面",
+    );
+  else
+    load(
+      files() + (event?.preview || result.preview),
+      result.output_view === "source_review" ? "原画面复核" : "鸟瞰分析",
+    );
+}
+$("original").onclick = () => {
+  original = !original;
+  load(files() + (original ? at().source : at().preview), original ? "原始帧" : "分析帧");
+  $("original").textContent = original ? "查看分析帧" : "查看原始帧";
 };
-$("threshold").oninput = () => $("threshold-value").textContent = Number($("threshold").value).toFixed(2);
-$("generate").onclick = async () => {
-  setBusy(true); resetResult();
+$("seek").oninput = () => {
+  if (saving) return;
+  loaded = false;
+  requestId++;
+  clearTimeout(debounce);
+  debounce = setTimeout(() => seek(Number($("seek").value)), 85);
+};
+$("prev").onclick = () => seek(frame - 1);
+$("next").onclick = () => seek(frame + 1);
+document.onkeydown = (e) => {
+  if (!broadcast() || $("guide").open || ["SELECT", "INPUT"].includes(e.target.tagName)) return;
+  if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    seek(frame + (e.key === "ArrowRight" ? 1 : -1));
+  }
+};
+function complete(data) {
+  result = data;
+  busy = false;
+  show("setup", false);
+  show("sourcebar", false);
+  for (const id of ["downloads", "strip", "result"]) show(id);
+  show("transport", broadcast());
+  show("tools", broadcast());
+  canvas.classList.toggle("edit", broadcast());
+  $("local").pause();
+  $("summary").textContent =
+    result.frames_read +
+    " 帧 · " +
+    result.fps.toFixed(2) +
+    " fps" +
+    (result.total_seconds ? " · 用时 " + result.total_seconds.toFixed(2) + " 秒" : "") +
+    " · " +
+    (result.message || "标注分析完成");
+  $("movie").href = files() + "analysis.mp4";
+  $("report").href = files() + "report.json";
+  $("seek").max = result.frames_read - 1;
+  seek(result.events[0]?.frame || 0);
+}
+function lock(value) {
+  busy = value;
+  for (const el of document.querySelectorAll("#setup input,#setup select,#demo")) el.disabled = value;
+  $("mode").disabled = value || (!file && $("samples").value !== "");
+  $("start").disabled = value || (!file && $("samples").value === "");
+  show("progress", value);
+}
+function fail(e) {
+  lock(false);
+  localStorage.removeItem("jobV8");
+  message(e.message, true);
+}
+async function poll() {
   try {
-    const created = await api("/api/jobs", {method: "POST"});
-    for (const kind of ["video", "calibration", "events"]) {
-      const file = $(kind).files[0];
-      if (file) await upload(`/api/jobs/${created.id}/${kind}`, file);
+    const state = await api("/api/jobs/" + job);
+    $("progress").value = state.progress;
+    if (state.status === "complete") {
+      complete(state.result);
+      return;
     }
-    progress(0, "正在校验素材");
-    await api(`/api/jobs/${created.id}/start`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({threshold: Number($("threshold").value)})});
-    localStorage.setItem("offsideJob", created.id); poll(created.id);
-  } catch (error) { fail(error); }
+    if (state.status === "failed") throw Error(state.message);
+    message(state.message + " · " + state.progress + "%");
+    timer = setTimeout(poll, 500);
+  } catch (e) {
+    fail(e);
+  }
+}
+async function start(demo) {
+  if (busy) return;
+  lock(true);
+  message("正在准备素材…");
+  try {
+    if (demo || !file) {
+      const path = demo ? "/api/demo" : "/api/samples/" + $("samples").value;
+      job = (await api(path, "")).id;
+    } else {
+      const mode = $("mode").value;
+      const kinds = mode === "manual" ? ["video", "calibration", "events"] : ["video"];
+      if (kinds.slice(1).some((k) => !$(k).files[0])) throw Error("请同时提供标定和事件 JSON。");
+      job = (await api("/api/jobs", "")).id;
+      const base = "/api/jobs/" + job + "/";
+      for (const kind of kinds) await api(base + kind, kind === "video" ? file : $(kind).files[0]);
+      await api(
+        base + "start",
+        JSON.stringify({
+          mode: mode === "broadcast" ? mode : "fixed",
+          threshold: Number($("threshold").value),
+        }),
+      );
+    }
+    localStorage.setItem("jobV8", job);
+    poll();
+  } catch (error) {
+    fail(error);
+  }
+}
+$("start").onclick = () => start(false);
+$("demo").onclick = () => start(true);
+$("mode").onchange = () => show("annotations", $("mode").value === "manual");
+function choose(f) {
+  if (!f || busy) return;
+  file = f;
+  requestId++;
+  $("samples").value = "";
+  $("mode").disabled = false;
+  if (url) URL.revokeObjectURL(url);
+  $("filename").textContent = $("source-name").textContent = file.name;
+  const video = $("local");
+  video.src = url = URL.createObjectURL(file);
+  video.onerror = () => {
+    if (result || !file) return;
+    stage("pitch", "球场示意");
+    message("浏览器无法预览此编码，仍可尝试分析。");
+  };
+  stage("local");
+  lock(false);
+  message();
+}
+$("video").onchange = () => choose($("video").files[0]);
+$("drop").ondragover = (e) => {
+  e.preventDefault();
+  $("drop").classList.add("drag");
 };
-$("demo").onclick = async () => {
-  setBusy(true); resetResult(); progress(0, "正在准备合成演示");
-  try { const job = await api("/api/demo", {method: "POST"}); localStorage.setItem("offsideJob", job.id); poll(job.id); }
-  catch (error) { fail(error); }
+$("drop").ondragleave = () => $("drop").classList.remove("drag");
+$("drop").ondrop = (e) => {
+  e.preventDefault();
+  $("drop").classList.remove("drag");
+  choose(e.dataTransfer.files[0]);
 };
+function sample() {
+  const id = $("samples").value;
+  file = null;
+  $("video").value = "";
+  $("local").pause();
+  $("filename").textContent = "点击选择或拖入视频";
+  $("source-name").textContent = id === "" ? "等待导入" : $("samples").selectedOptions[0].text;
+  $("mode").value = "broadcast";
+  $("mode").onchange();
+  lock(false);
+  $("mode").disabled = id !== "";
+  message();
+  if (id === "") {
+    requestId++;
+    stage("pitch", "球场示意");
+  } else load("/api/samples/" + id + ".jpg", "本机样本 · 首帧");
+}
+$("samples").onchange = sample;
 $("help").onclick = () => $("guide").showModal();
-$("close-help").onclick = $("guide-done").onclick = () => $("guide").close();
-$("stop").onclick = async () => {
-  if (!confirm(busy ? "任务仍在处理中。关闭后任务会继续完成，但页面将断开。确定关闭工作台？" : "关闭本地工作台？再次双击启动文件即可打开。")) return;
-  try {
-    await api("/api/shutdown", {method: "POST"}); clearTimeout(pollTimer);
-    document.body.replaceChildren(); const message = document.createElement("p"); message.className = "offline"; message.textContent = "工作台已关闭。再次双击「启动越位分析.vbs」即可打开。"; document.body.append(message);
-  } catch (error) { feedback(error.message, true); }
+$("reset").onclick = () => {
+  if (drafts.size && !confirm("新建分析会放弃未保存的标记，继续吗？")) return;
+  localStorage.removeItem("jobV8");
+  location.reload();
 };
-const saved = localStorage.getItem("offsideJob");
-if (saved) { setBusy(true); poll(saved); }
+$("stop").onclick = async () => {
+  if (!confirm("关闭本机工作台？再次双击启动文件可重新打开。")) return;
+  clearTimeout(timer);
+  await api("/api/shutdown", "");
+  localStorage.removeItem("jobV8");
+  document.body.replaceChildren();
+  const note = document.createElement("main");
+  note.className = "wrap intro";
+  note.textContent = "工作台已关闭。";
+  document.body.append(note);
+};
+async function init() {
+  job = localStorage.getItem("jobV8");
+  const { samples } = await api("/api/samples");
+  $("samples").add(new Option("自行导入视频", ""));
+  samples.forEach((name, i) => $("samples").add(new Option(name, String(i))));
+  show("sample-box", !!samples.length);
+  if (samples.length) {
+    $("samples").value = String(Math.min(3, samples.length - 1));
+    sample();
+  }
+  if (job) {
+    lock(true);
+    poll();
+  }
+}
+init().catch(fail);

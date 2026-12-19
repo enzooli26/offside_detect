@@ -20,6 +20,7 @@ import numpy as np
 
 from .geometry import FieldCalibration
 from .automatic import analyze_video
+from .broadcast import analyze as analyze_broadcast, adjudicate as adjudicate_broadcast, read_frame
 from .pipeline import load_events, load_tracks, run_video
 from .renderer import render_frame
 from .rules import evaluate
@@ -40,6 +41,7 @@ class Workspace:
     def __init__(self, root: Path):
         self.root = root.resolve()
         self.root.mkdir(parents=True, exist_ok=True)
+        self.samples = sorted((self.root.parent / "kaggle" / "Offside_clips").glob("Offside_clip_[1-8].mp4"))
         self.jobs: dict[str, dict] = {}
         self.uploads: set[tuple[str, str]] = set()
         self.lock = Lock()
@@ -100,7 +102,7 @@ class Workspace:
             capture.release()
         return calibration, events, tracks, fps, count
 
-    def start(self, job_id: str, threshold: float) -> None:
+    def start(self, job_id: str, threshold: float, mode: str = "fixed") -> None:
         with self.lock:
             if job_id not in self.jobs or self.jobs[job_id]["status"] != "uploading":
                 raise ValueError("任务不存在或已开始。")
@@ -109,6 +111,8 @@ class Workspace:
             self.jobs[job_id]["status"] = "validating"
         directory = self.root / job_id
         try:
+            if mode not in ("fixed", "broadcast"):
+                raise ValueError("分析模式无效。")
             video = directory / NAMES["video"]
             if not video.is_file():
                 raise ValueError("请先导入比赛视频。")
@@ -132,9 +136,25 @@ class Workspace:
         if manual:
             self.executor.submit(self.process, job_id, threshold, inputs)
         else:
-            self.executor.submit(self.process_automatic, job_id, fps, count)
+            self.executor.submit(self.process_automatic, job_id, fps, count, mode)
 
-    def process_automatic(self, job_id: str, fps: float, count: int) -> None:
+    def adjudicate(self, job_id: str, payload: dict) -> dict:
+        with self.lock:
+            job = self.jobs.get(job_id)
+            if job is None or job["status"] != "complete" or job["result"].get("mode") != "broadcast_review":
+                raise ValueError("请先完成转播视频的候选扫描。")
+            result = dict(job["result"])
+            review = adjudicate_broadcast(result, payload)
+            reviews = [item for item in result.get("reviews", []) if item["frame"] != review["frame"]]
+            result["reviews"] = sorted(reviews+[review], key=lambda item:item["frame"])
+            path = self.root / job_id / "report.json"
+            tmp = path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False), encoding="utf-8")
+            tmp.replace(path)
+            job["result"] = result
+            return result
+
+    def process_automatic(self, job_id: str, fps: float, count: int, mode: str) -> None:
         directory = self.root / job_id
         self.update(job_id, status="running", progress=1, message="正在检查机位和球场线")
 
@@ -152,7 +172,8 @@ class Workspace:
                 write_image(directory / event["source"], source)
 
         try:
-            result = analyze_video(directory / NAMES["video"], directory / "analysis.mp4",
+            analyze = analyze_broadcast if mode == "broadcast" else analyze_video
+            result = analyze(directory / NAMES["video"], directory / "analysis.mp4",
                                    fps, count, progress, save_preview)
             result["preview"] = "overview.jpg"
             (directory / "report.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -270,11 +291,22 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(path.stat().st_size))
         self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cache-Control", "no-store")
         if download:
             self.send_header("Content-Disposition", f'attachment; filename="{path.name}"')
         self.end_headers()
         with path.open("rb") as file:
             shutil.copyfileobj(file, self.wfile)
+
+    def jpeg(self, frame):
+        if frame.shape[1] > 1600:
+            frame = cv2.resize(frame, (1600, round(frame.shape[0]*1600/frame.shape[1])))
+        body = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 94])[1].tobytes()
+        self.send_response(200)
+        self.send_header("Content-Type", "image/jpeg")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_GET(self):
         try:
@@ -283,7 +315,20 @@ class Handler(BaseHTTPRequestHandler):
                 return
             route = urlsplit(self.path).path
             if route == "/api/health":
-                self.json_response({"app": "offside-studio-v007"})
+                self.json_response({"app": "offside-studio-v008"})
+            elif route == "/api/samples":
+                self.json_response({"samples":[p.name for p in self.server.workspace.samples]})
+            elif match := re.fullmatch(r"/api/samples/(\d+)\.jpg", route):
+                samples = self.server.workspace.samples
+                if int(match[1]) >= len(samples):
+                    raise ValueError("本地样本不存在。")
+                self.jpeg(read_frame(samples[int(match[1])], 0))
+            elif match := re.fullmatch(r"/api/jobs/([a-f0-9]{32})/frames/(\d+)", route):
+                job = self.server.workspace.snapshot(match[1])
+                if job["status"] != "complete" or int(match[2]) >= job["result"]["frames_read"]:
+                    raise ValueError("帧号超出范围。")
+                source = self.server.workspace.root / match[1] / NAMES["video"]
+                self.jpeg(read_frame(source, int(match[2])))
             elif route in ("/", "/app.css", "/app.js"):
                 name, mime = {"/": ("index.html", "text/html; charset=utf-8"),
                               "/app.css": ("app.css", "text/css"),
@@ -311,6 +356,12 @@ class Handler(BaseHTTPRequestHandler):
             workspace = self.server.workspace
             if route == "/api/jobs":
                 self.json_response({"id": workspace.create()}, 201)
+            elif match := re.fullmatch(r"/api/samples/(\d+)", route):
+                source = workspace.samples[int(match[1])]
+                job_id = workspace.create()
+                shutil.copyfile(source, workspace.root / job_id / NAMES["video"])
+                workspace.start(job_id, .7, "broadcast")
+                self.json_response({"id":job_id}, 202)
             elif route == "/api/demo":
                 self.json_response({"id": workspace.demo()}, 202)
             elif match := re.fullmatch(r"/api/jobs/([a-f0-9]{32})/(video|calibration|events)", route):
@@ -348,8 +399,14 @@ class Handler(BaseHTTPRequestHandler):
                 if not 0 < length <= 4096:
                     raise ValueError("请求参数无效。")
                 data = json.loads(self.rfile.read(length))
-                workspace.start(match[1], float(data.get("threshold", .7)))
+                workspace.start(match[1], float(data.get("threshold", .7)), str(data.get("mode", "fixed")))
                 self.json_response(workspace.snapshot(match[1]), 202)
+            elif match := re.fullmatch(r"/api/jobs/([a-f0-9]{32})/review", route):
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 8192:
+                    raise ValueError("复核参数无效。")
+                payload = json.loads(self.rfile.read(length))
+                self.json_response(workspace.adjudicate(match[1], payload))
             elif route == "/api/shutdown":
                 self.json_response({"ok": True})
                 Thread(target=self.server.shutdown, daemon=True).start()

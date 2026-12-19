@@ -1,37 +1,40 @@
-# offside_detect
+# 边线 · 足球越位分析工作台 V008
 
-面向固定机位球场视频的足球越位辅助检测项目。中文本地网页工作台支持单视频自动分析试用。
+用 OpenCV 和 NumPy 从比赛短片中筛选疑似传球，辅助复核接球人是否越过位置线。默认支持移动转播镜头，也保留固定全场鸟瞰和已有标注导入。全部分析在本机 CPU 上运行，无需深度学习模型、显卡或云端服务。
 
-## 无需终端的使用方式（V007）
+## 开始使用
 
-在 Windows 资源管理器中双击项目根目录的 **`启动越位分析.vbs`**，工作台会在浏览器打开，不显示终端窗口。本机已具备 Python、OpenCV 和 NumPy，无需增加网页依赖。
+在 Windows 上双击 **`启动越位分析.vbs`**。首次部署需 Python 3.10+，在项目目录运行 `python -m pip install -e .` 安装依赖。也可以执行 `offside-web` 启动网页，`offside-detect --help` 查看原有标注分析命令。
 
-1. 选择一个固定机位比赛视频，点击「开始分析」。
-2. 查看传球候选、地面位置提示或复核原因，下载 MP4 和 JSON 报告。
-3. 点击事件对照画面。需要导入标注时，可展开「使用已有标注」并同时提供两个 JSON。
+1. 拖入比赛短片，选择「转播镜头」，点击「开始分析」。本机有 Kaggle 视频时可直接选样本。无素材时可运行合成演示，查看已有标注模式。
+2. 选一个候选，用左右键或滑块核对队友触球帧。漏检时可直接选任意帧。鼠标悬停可放大局部。
+3. 确认进攻方向和半场。核对或点选接球人脚点 A、倒数第二名对手脚点 D 和球的地面位置 B。沿禁区前沿、中线或球门线选两点，最好再选第二条与它实际平行的场线。
+4. 点击「计算并保存复核」。正值表示脚点沿进攻方向越过界限，误差带内显示「接近位置线」。导出 JSON 可同时查看原始候选和复核。MP4 保留自动标记，手动画线用「保存画面」导出 PNG。
 
-素材和生成结果保存在本机 `.local/web-jobs/`。自动分析使用可见场线与脚点近似。两段 TeamTrack 鱼眼样本实测均进入场线标定复核，输出原画面视频及报告。详见 [V007 单视频分析](docs/design/03_v007_video_only.md)。
+原视频副本与结果位于 `.local/web-jobs/`。切换帧时页面暂存标记，刷新前请保存。关闭服务后文件仍保留，重新启动需重新导入。使用结束后可通过网页右上角电源按钮关闭服务。
 
-## 首版设计与原型
+**适用边界**　优先选取能看清球、球场线和完整防线的侧视绿茵场短片。自动位置提示依赖接球人、方向和对手排序等假设。脚点不能代表头、躯干和所有有效部位，实际参与、干扰、重新开始比赛等规则需人工核查。系统无法独立作出正式越位犯规判罚。
 
-- [V004：首版系统设计](docs/design/01_v004_initial_system_design.md)：讨论确认的工作流、模块技术路线、鸟瞰输出与误判边界。
-- 原型命令行读取球场标定 JSON 和传球/跟踪 JSON，生成鸟瞰 MP4。JSON 当前由人工或外部检测模块提供，系统尚不自动识别所有传球。
+## 实测与复现
 
-开发者仍可使用 CLI：`python -m pip install -e .` 后运行 `offside-detect --help`；网页服务入口为 `offside-web`。当前要求 Python 3.10+、OpenCV 和 NumPy。
+使用 [Kaggle Video_Clips v9](https://www.kaggle.com/datasets/husseinshaban/offside-clips)。在 i9-13900H 上，40 段视频共 363.51 秒，检测和生成复核视频用时 136.39 秒。其中 8 段越位视频共 110.04 秒，两轮含导出分别用时 24.22 和 24.61 秒。10 个手工粗标触球点中，9 个在前后 250 毫秒内有轨迹候选，同时满足 32 像素位置条件的有 6 个。这些数字衡量候选定位，不能推算越位判罚准确率。
 
-## 技术调研
+```powershell
+python tools/fetch_clips.py
+python tools/benchmark.py --offside-only --render --min-speedup 1
+python tools/benchmark.py --render
+python tools/controlled.py
+python -m unittest discover -s tests -v
+```
 
-- [V006：两段本地实验视频](docs/research/04_v006_local_video_samples.md)：已下载的固定侧视足球短片、来源、验证与使用范围；视频保存在本机 `.local/samples/`。
+下载脚本检查数据集版本与文件摘要。原始媒体许可范围不清，仓库只提供代码、测量记录和来源。详见 [V008 方法、实测与域外结果](docs/design/04_v008_classical_review.md) 及 [逐片数据](benchmarks/results_v008.json)。
 
-- [V002：固定机位足球视频越位检测技术分析](docs/research/01_fixed_camera_offside_technical_survey.md)：规则、已有技术、推荐架构、精度边界和验证计划。
-- [V002：来源与检索记录](docs/research/02_sources_and_search_log.md)：论文版本、实际阅读范围、来源限制与检索过程。
+## 设计和版本记录
 
-初步路线：固定相机标定、球员检测跟踪、人工确认触球时刻、地面位置候选提示与人工复核。地面近似不等于完整身体位置判断，最终是否构成越位犯规还需规则语义确认。
+- [V007 单视频分析与固定机位要求](docs/design/03_v007_video_only.md)
+- [V006 TeamTrack 两段本地样本](docs/research/04_v006_local_video_samples.md)
+- [V004 系统设计与鸟瞰输出](docs/design/01_v004_initial_system_design.md)
+- [V002 技术调研](docs/research/01_fixed_camera_offside_technical_survey.md) · [检索记录](docs/research/02_sources_and_search_log.md)
+- [工作日志](WORK_LOG.md) · [协作约定](AGENTS.md) · [GitHub 提交历史](https://github.com/enzooli26/offside_detect/commits/main/)
 
-## 工作记录与版本
-
-- [工作日志](WORK_LOG.md)：目标、关键决策、变更、验证与后续事项。
-- [协作约定](AGENTS.md)：完成版本的记录、提交和 GitHub 同步要求。
-- 每个完成版本通过独立 Git 提交保存，可在 [GitHub 提交历史](https://github.com/enzooli26/offside_detect/commits/main/) 查看、比较或恢复。
-
-程序版本 V007 / 0.3.0。样本文档版本 V006。协作约定初始版本 V001。
+程序版本 V008 / 0.4.0。

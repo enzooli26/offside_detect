@@ -1,61 +1,96 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>边线 · 越位分析工作台</title><link rel="stylesheet" href="/app.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>边线 · 越位分析工作台</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/app.js"></script>
 </head>
 <body>
-  <aside class="rail">
-    <a class="brand" href="#"><span class="brand-icon">边</span><span>边线<small>OFFSIDE STUDIO</small></span></a>
-    <div class="rail-label">工作空间</div>
-    <a class="nav active" href="#import"><span>＋</span> 新建分析</a>
-    <a class="nav" href="#results"><span>▤</span> 分析结果</a>
-    <button class="nav" id="help"><span>?</span> 使用指南</button>
-    <div class="rail-bottom"><span class="local-dot"></span> 本地工作台<p>素材与结果保存在本机</p><small>V007 · 自动分析试用版</small></div>
-  </aside>
-  <main>
-    <header class="topbar"><span>工作空间 <span class="slash">/</span> 新建分析</span><button class="text-button" id="stop">关闭工作台</button></header>
-    <section class="heading" id="import"><div><div class="eyebrow">FROM TOUCH TO DECISION</div><h1>让每一次传球，清晰可见<span>。</span></h1><p>导入比赛素材，在鸟瞰球场中查看球员位置与越位线。</p></div><button class="button outline" id="demo">体验演示 <span>↗</span></button></section>
-    <div class="notice"><span class="notice-icon">i</span><p>选择一段固定机位比赛视频。工作台会尝试识别场线和传球，并说明哪些事件需要复核。</p></div>
-    <section class="workspace-grid">
-      <div class="panel inputs">
-        <div class="panel-title"><h2>导入视频</h2></div>
-        <label class="video-drop" id="video-drop"><input type="file" id="video" accept="video/*,.mkv,.avi,.mov,.mp4"><span class="upload-icon">↥</span><strong id="video-name">选择比赛视频</strong><span id="video-detail">点击选择，或拖入文件</span><small>固定机位 · 侧面俯瞰视角 · 最大 4 GB</small></label>
-        <details class="manual-options"><summary>使用已有标注（可选）</summary>
-        <label class="file-row"><span class="file-icon">⌖</span><span class="file-copy"><strong>球场标定</strong><small id="calibration-name">选择 calibration.json</small></span><span class="choose">选择文件</span><input type="file" id="calibration" accept=".json,application/json"></label>
-        <label class="file-row"><span class="file-icon">≋</span><span class="file-copy"><strong>传球与跟踪</strong><small id="events-name">选择 events.json</small></span><span class="choose">选择文件</span><input type="file" id="events" accept=".json,application/json"></label>
-        <div class="settings"><div><strong>干扰提示阈值</strong><output id="threshold-value">0.70</output></div><input id="threshold" type="range" min="0" max="1" step="0.05" value="0.7" aria-label="干扰提示阈值"><p>仅用于事件文件中已有的干扰概率；达到阈值仍需复核。</p></div>
-        <button class="text-button" id="clear-manual" type="button">清除标注文件</button></details>
-        <button class="button primary" id="generate" disabled>开始分析 <span>→</span></button>
-        <div class="progress-wrap" hidden id="progress-wrap"><div class="progress-top"><span id="progress-label">准备中</span><span id="progress-number">0%</span></div><progress id="progress" max="100" value="0"></progress></div>
-        <p id="feedback" class="feedback" role="status" aria-live="polite">选择视频，或先体验演示。</p>
+<header><div class="wrap row">
+  <div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 29 14 7h7L10 29zm12 0L26 7h7L22 29z" fill="currentColor"/></svg>边线 <small>OFFSIDE STUDIO</small></div>
+  <nav><span class="online">本机运行</span><button id="help">使用指南</button><button id="stop" aria-label="关闭工作台" title="关闭工作台"><svg viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg></button></nav>
+</div></header>
+<main class="wrap">
+  <div class="row intro"><div><h1>越位分析</h1><p id="summary">导入一段比赛视频，定位传球瞬间，复核越位位置。</p></div>
+    <div class="actions" id="downloads" hidden><a id="report">导出 JSON</a><a id="movie">下载视频 ↓</a><button id="reset">新建分析 ＋</button></div>
+  </div>
+  <div class="desk">
+    <section class="card viewer" aria-label="分析视图">
+      <div class="row bar"><h2><i></i>分析视图</h2><span class="mono" id="frame-label">PREVIEW</span></div>
+      <div id="stage">
+        <svg id="pitch" viewBox="0 0 800 450" role="img" aria-label="球场划线示意">
+          <defs><pattern id="stripes" width="100" height="450" patternUnits="userSpaceOnUse"><rect width="100" height="450" fill="#225940"/><rect width="50" height="450" fill="#255f45"/></pattern></defs>
+          <rect width="800" height="450" fill="url(#stripes)"/>
+          <g fill="none" stroke="#bde5c5" stroke-width="1.6" opacity=".65">
+            <path d="M36 28H764V422H36ZM400 28V422M36 105H151V345H36M764 105H649V345H764M36 167H74V283H36M764 167H726V283H764"/>
+            <circle cx="400" cy="225" r="62"/><path d="M151 174Q209 225 151 276M649 174Q591 225 649 276"/>
+          </g>
+          <path stroke="#c2ff65" stroke-width="3" d="M584 28V422"/>
+          <path d="m438 288 158-112" stroke="#fff" stroke-width="2" stroke-dasharray="5 5"/>
+          <g fill="#f8aa65" stroke="#fff" stroke-width="2"><circle cx="606" cy="168" r="8"/><circle cx="421" cy="293" r="8"/><circle cx="355" cy="118" r="8"/></g>
+          <g fill="#59c1ff" stroke="#fff" stroke-width="2"><circle cx="584" cy="255" r="8"/><circle cx="556" cy="136" r="8"/><circle cx="706" cy="216" r="8"/></g>
+          <circle fill="white" cx="435" cy="286" r="5"/>
+        </svg>
+        <canvas id="picture" hidden aria-label="事件图像，复核时点击标记"></canvas>
+        <canvas id="loupe" width="144" height="144" hidden aria-hidden="true"></canvas>
+        <video id="local" hidden controls muted playsinline></video>
+        <div id="caption">球场示意</div>
       </div>
-      <section class="panel preview-panel" id="results">
-        <div class="panel-title"><h2>分析视图</h2><span class="pill" id="view-state">等待导入</span></div>
-        <div class="preview-toolbar"><span id="view-type">球场平面</span><span class="mono" id="frame-label">EVENT FRAME / —</span></div>
-        <div class="field-view" id="field-view">
-          <svg id="placeholder" class="pitch" viewBox="0 0 680 450" role="img" aria-label="球场平面示意，尚未生成分析结果">
-            <defs><pattern id="grass" width="80" height="400" patternUnits="userSpaceOnUse"><rect width="40" height="400" fill="#2c7756"/><rect x="40" width="40" height="400" fill="#297152"/></pattern></defs>
-            <rect x="20" y="20" width="640" height="410" rx="8" fill="url(#grass)"/>
-            <g fill="none" stroke="#c7e5d2" stroke-opacity=".65" stroke-width="1.4"><path d="M45 45H635V405H45ZM340 45V405"/><circle cx="340" cy="225" r="53"/><path d="M45 125H137V325H45M635 125H543V325H635M45 176H82V274H45M635 176H598V274H635"/><circle cx="340" cy="225" r="2" fill="#c7e5d2"/></g>
-            <path d="M488 45V405" stroke="#bcf281" stroke-width="2" stroke-dasharray="6 6"/><rect x="496" y="61" width="105" height="26" rx="4" fill="#163d2b"/><text x="549" y="78" text-anchor="middle" fill="#d7f5c2" font-size="11" font-family="sans-serif">OFFSIDE LINE</text>
-            <g fill="#81c2ed" stroke="#dceef8" stroke-width="2"><circle cx="488" cy="148" r="6"/><circle cx="488" cy="300" r="6"/><circle cx="591" cy="229" r="6"/><circle cx="427" cy="220" r="6"/></g><g fill="#ffc281" stroke="#fff0d8" stroke-width="2"><circle cx="447" cy="170" r="6"/><circle cx="390" cy="295" r="6"/><circle cx="280" cy="218" r="6"/></g><circle cx="301" cy="234" r="4" fill="white"/>
-          </svg>
-          <img id="result-image" alt="所选传球事件的鸟瞰分析帧" hidden>
-          <span class="image-caption" id="image-caption">视图示意 · 生成后显示实际事件帧</span>
+      <div class="row footbar" id="sourcebar"><span id="source-name">等待导入</span><button id="demo">运行合成演示 ↗</button></div>
+      <div id="transport" hidden>
+        <input type="range" id="seek" min="0" value="0" aria-label="逐帧定位">
+        <div class="row">
+          <div class="controls"><button id="prev" title="上一帧">−1 帧</button><output class="mono" id="clock"></output><button id="next" title="下一帧">+1 帧</button></div>
+          <button id="toggle">隐藏标记</button><button id="png">保存画面 ↓</button>
         </div>
-        <div class="legend"><span><i style="--dot:#e62828"></i>头部</span><span><i style="--dot:#e6be1e"></i>躯干 / 肩部</span><span><i style="--dot:#1e96e6"></i>脚部</span><span class="legend-note">外圈：橙色进攻 · 蓝色防守</span></div>
-        <div class="result-bottom"><div><strong id="result-title">等待第一份分析</strong><p id="result-description">生成后可逐条查看传球事件，并导出鸟瞰视频。</p></div><div class="downloads"><a id="download-video" class="button outline disabled" aria-disabled="true">下载视频 ↓</a><a id="download-report" class="text-button disabled" aria-disabled="true">事件报告</a></div></div>
+      </div>
+    </section>
+    <aside class="card">
+      <section id="setup">
+        <div class="row bar"><h2>比赛素材</h2><small>仅本地处理</small></div>
+        <div class="pad">
+          <label id="drop"><input id="video" type="file" accept="video/*,.mkv,.mov,.avi">
+            <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
+            <b id="filename">点击选择或拖入视频</b><small>MP4、MOV、AVI 等 · 最大 4 GB</small>
+          </label>
+          <label id="sample-box" hidden>本机样本<select id="samples"></select></label>
+          <label>分析方式<select id="mode"><option value="broadcast">转播镜头 · 自动筛选与划线</option><option value="fixed">固定全景 · 鸟瞰分析</option><option value="manual">已有标注 · 标定与轨迹</option></select></label>
+          <div id="annotations" hidden><label>球场标定<input id="calibration" type="file" accept=".json"></label><label>事件与轨迹<input id="events" type="file" accept=".json"></label><label>干扰提示阈值<input id="threshold" type="number" value="0.7" min="0" max="1" step="0.05"></label></div>
+          <button class="primary" id="start" disabled>开始分析 <span>→</span></button>
+          <progress id="progress" value="0" max="100" hidden></progress>
+          <p id="hint">使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。</p>
+        </div>
       </section>
-    </section>
-    <section class="panel event-panel">
-      <div class="panel-title"><span class="step">03</span><h2>传球事件</h2><span class="count" id="event-count">0 个事件</span><span class="spacer"></span><small>点击事件查看对应帧</small></div>
-      <div class="table-wrap"><table><thead><tr><th>事件</th><th>视频时间</th><th>事件帧</th><th>分析状态</th><th>相关球员</th><th></th></tr></thead><tbody id="event-list"><tr><td colspan="6" class="empty">分析后显示传球候选和复核结果。</td></tr></tbody></table></div>
-      <details id="source-details" hidden><summary>查看所选事件的原始画面</summary><img id="source-image" alt="所选传球帧的原视频画面"></details>
-    </section>
-    <footer><span>边线 / OFFSIDE STUDIO</span><span>保留画面证据，让判断有据可循。</span></footer>
-  </main>
-  <dialog id="guide"><button class="dialog-close" id="close-help" aria-label="关闭指南">×</button><h2>使用指南</h2><ol><li>选择一段固定机位的比赛视频并点击「开始分析」。</li><li>查看事件表、原始帧、越位位置提示及待复核原因。</li><li>下载结果视频和 JSON 报告。也可以展开「使用已有标注」导入一对标定和事件文件。</li></ol><p class="guide-note">自动模式使用球员脚点估计地面位置。场线无法可靠标定时，输出原始画面的复核视频。视频在本机处理。</p><button class="button primary" id="guide-done">开始使用 →</button></dialog>
-  <script src="/app.js" defer></script>
-</body>
-</html>
+      <section id="result" hidden>
+        <div class="row bar"><h2 id="verdict">位置复核</h2><span id="margin" class="mono"></span></div>
+        <div class="pad">
+          <p id="reason"></p>
+          <div id="tools">
+            <div class="pair"><label>进攻方向<select id="direction"><option value="right">向右 →</option><option value="left">向左 ←</option><option value="up">向上 ↑</option><option value="down">向下 ↓</option></select></label>
+            <label>接球人半场<select id="half"><option value="unknown">未确认</option><option value="opponent">对方半场</option><option value="own">本方半场</option></select></label></div>
+            <div class="row"><b>在画面中点选</b><button id="clear">清空</button></div>
+            <div id="points"></div>
+            <small>选取与球门线平行的场线两端。可加第二条线校正透视，单线按平行近似。</small>
+            <button class="primary" id="save">计算并保存复核</button>
+          </div>
+          <button id="original" hidden>查看原始帧</button>
+        </div>
+      </section>
+      <div id="feedback" role="status" aria-live="polite"></div>
+    </aside>
+  </div>
+  <section class="card strip" id="strip" hidden><div class="row bar"><h2>传球候选与复核</h2><small id="count"></small></div><div id="events-list"></div></section>
+  <footer class="row"><span>OFFSIDE STUDIO &nbsp; / &nbsp; V008</span><span>传统视觉 · OpenCV &nbsp; + &nbsp; NumPy</span></footer>
+</main>
+<dialog id="guide"><form method="dialog"><button aria-label="关闭指南">×</button></form>
+  <h2>如何复核一次传球</h2>
+  <p>转播镜头适合短片。系统在草地上搜索移动亮点，按轨迹和触球距离筛选候选。镜头切换、遮挡和相似球衣可能导致误报或漏检。</p>
+  <p>点击候选，拖动滑块或用左右方向键找到队友传球的首次触球帧。可在没有候选的帧上直接补标。</p>
+  <p>确认进攻方向和半场，依次点选接球人脚点、倒数第二名对手脚点及球的地面位置。对手排序包括守门员。沿禁区前沿、中线或球门线标两点，有条件时再加一条同方向场线。鼠标悬停可放大细节，点击已有标记按钮可重新选点。</p>
+  <p>切换帧时暂存未保存的标记，刷新页面会丢失草稿。保存后在 JSON 的 reviews 中查看人工复核。正值表示沿进攻方向越过界限，单位为分析图像像素。视频保留自动候选，人工划线请单独保存画面。</p>
+  <p>脚点无法还原空中球和其他有效身体部位。直接接球门球、角球或界外球没有越位犯规，干扰及对手主动处理球等情形需另行判断。</p>
+  <p>固定全景模式需要可辨认的全场边界和中线。已有标注模式需同时提供两个 JSON 文件。</p>
+</dialog>
+</body></html>

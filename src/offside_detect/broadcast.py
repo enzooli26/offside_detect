@@ -1,0 +1,226 @@
+"""Rank shot-local flight tracks, render evidence and support human review."""
+
+from math import ceil
+from time import perf_counter
+
+import cv2
+
+from .broadcast_detector import scan, proposals
+from .position import inspect_frame, compare
+
+
+def read_frame(path, index, size=None):
+    cap = cv2.VideoCapture(str(path))
+    try:
+        if index:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, index)
+        ok, frame = cap.read()
+        if not ok:
+            raise ValueError("无法读取指定帧。")
+        if size:
+            return cv2.resize(frame, size)
+        return frame
+    finally:
+        cap.release()
+
+
+def rank(path, samples, size, fps, stride):
+    """Spatial validation is limited to a shortlist per 20 s time window."""
+    windows = {}
+    for p in proposals(samples, fps, stride):
+        windows.setdefault(int(p.frame / (20 * fps)), []).append(p)
+    selected = []
+    cap = cv2.VideoCapture(str(path))
+    try:
+        index = -1
+        for items in windows.values():
+            best = []
+            shortlist = sorted(items, key=lambda p: -p.score)[:40]
+            for item in sorted(shortlist, key=lambda p: p.frame):
+                # Decode shortlisted frames sequentially, including multiple
+                # ball hypotheses sharing one frame, to avoid repeated GOP seeks.
+                if item.frame - index > fps * 3:
+                    cap.set(cv2.CAP_PROP_POS_FRAMES, item.frame)
+                    index = item.frame - 1
+                while index < item.frame:
+                    if not cap.grab():
+                        raise ValueError("候选帧解码失败。")
+                    index += 1
+                ok, frame = cap.retrieve()
+                if not ok:
+                    continue
+                evidence = inspect_frame(cv2.resize(frame, size), item)
+                if len(evidence["players"]) < 4:
+                    continue
+                distance = evidence.get("contact_distance_px", 1000)
+                if item.ball and (not evidence["ball"] or distance > 49):
+                    continue
+                weight = (
+                    1 if item.reason == "freeze" else 1 / (1 + (distance / 36) ** 2)
+                )
+                best.append((item.score * weight, item, evidence))
+            chosen = []
+            for score, item, evidence in sorted(best, key=lambda row: -row[0]):
+                if score < 16 or any(
+                    abs(item.frame - p.frame) < 0.54 * fps for p in chosen
+                ):
+                    continue
+                chosen.append(item)
+                estimate = evidence.get("estimate")
+                status = "review_required"
+                message = "检测到运动轨迹，请确认出球时刻与场线。"
+                if item.reason == "freeze":
+                    message = "画面长时间静止，请核对是否为触球回放。"
+                if estimate:
+                    status = "estimate_" + estimate["relation"]
+                    message = "假定最前同色队员接球，且最前异色队员身后另有一名对手。请核对球队、半场和方向。"
+                selected.append(
+                    {
+                        "frame": item.frame,
+                        "time_seconds": round(item.frame / fps, 3),
+                        "track_end_frame": item.end,
+                        "status": status,
+                        "message": message,
+                        "rank_score": round(score, 2),
+                        "event_type": item.reason,
+                        "size": list(size),
+                        "evidence": evidence,
+                    }
+                )
+                if len(chosen) >= 6:
+                    break
+    finally:
+        cap.release()
+    return sorted(selected, key=lambda e: e["frame"])
+
+
+def overlay(frame, event):
+    image = frame.copy()
+    info = event["evidence"]
+    sx, sy = image.shape[1] / event["size"][0], image.shape[0] / event["size"][1]
+
+    def pt(p):
+        return (round(p[0] * sx), round(p[1] * sy))
+
+    for player in info["players"]:
+        color = [(248, 204, 74), (108, 225, 255), (230, 230, 230)][
+            player["team"] if player["team"] is not None else 2
+        ]
+        cv2.circle(image, pt(player["foot"]), 4, color, 2, cv2.LINE_AA)
+    if info["ball"]:
+        cv2.circle(image, pt(info["ball"]), 10, (240, 250, 255), 2, cv2.LINE_AA)
+    estimate = info.get("estimate")
+    if estimate:
+        cv2.line(image, *map(pt, estimate["line"]), (100, 255, 181), 2, cv2.LINE_AA)
+        for key, color in (("attacker", (58, 162, 255)), ("defender", (255, 191, 56))):
+            cv2.circle(image, pt(estimate[key]), 10, color, 3, cv2.LINE_AA)
+    cv2.putText(
+        image,
+        f"REVIEW   /   FRAME {event['frame']}   /   {event['status'].upper()}",
+        (12, 25),
+        0,
+        0.53,
+        (250, 255, 255),
+        1,
+        cv2.LINE_AA,
+    )
+    return image
+
+
+def render(path, output, fps, actual, events, progress, save_preview):
+    cap = cv2.VideoCapture(str(path))
+    w, h = (int(cap.get(k)) for k in (3, 4))
+    scale = min(1280 / w, 720 / h, 1.0)
+    size = tuple(max(2, round(v * scale / 2) * 2) for v in (w, h))
+    writer = cv2.VideoWriter(str(output), cv2.VideoWriter_fourcc(*"mp4v"), fps, size)
+    lookup = {e["frame"]: e for e in events}
+    try:
+        if not writer.isOpened():
+            raise ValueError("无法创建复核视频。")
+        for i in range(actual):
+            ok, source = cap.read()
+            if not ok:
+                raise ValueError("复核视频帧数不一致。")
+            source = cv2.resize(source, size)
+            event = lookup.get(i)
+            canvas = overlay(source, event) if event else source
+            if event or i == 0:
+                if save_preview:
+                    save_preview(i, canvas, source, event)
+            # Briefly hold the actual contact candidate without moving its line to another frame.
+            if event:
+                for _ in range(ceil(0.7 * fps)):
+                    writer.write(canvas)
+            writer.write(canvas)
+            if i % max(1, round(fps)) == 0:
+                progress(i / actual, "正在生成结果视频")
+    finally:
+        writer.release()
+        cap.release()
+
+
+def analyze(path, output, fps, count, progress=lambda *_: None, save_preview=None):
+    start = perf_counter()
+    samples, size, stride, actual = scan(path, fps, count, progress)
+    events = rank(path, samples, size, fps, stride)
+    elapsed = perf_counter() - start
+    if output is not None:
+        render(path, output, fps, actual, events, progress, save_preview)
+    message = f"找到 {len(events)} 个候选。可逐帧检查或补标遗漏传球。"
+    if count != actual:
+        message += f" 容器标称 {count} 帧，实际读取 {actual} 帧。结果仅覆盖已解码画面。"
+    return {
+        "version": "V008",
+        "declared_frames": count,
+        "mode": "broadcast_review",
+        "status": "review_required",
+        "output_view": "source_review",
+        "fps": fps,
+        "frames_read": actual,
+        "events": events,
+        "review_size": list(size),
+        "message": message,
+        "detection_seconds": round(elapsed, 3),
+        "total_seconds": round(perf_counter() - start, 3),
+        "evidence": {
+            "sample_stride": stride,
+            "geometry": "conditional_projected_feet",
+            "assumptions": "前场、球在地面、沿球运动方向进攻、最前同色队员接球、最前异色队员身后另有一名对手。未经确认。",
+        },
+    }
+
+
+def adjudicate(result, payload):
+    """Image-plane measurement. No claim of 3-D body recovery or involvement."""
+    frame = payload["frame"]
+    if type(frame) is not int or not 0 <= frame < result["frames_read"]:
+        raise ValueError("复核帧超出视频范围。")
+    half = payload.get("half")
+    if half not in ("opponent", "own", "unknown"):
+        raise ValueError("请选择接球人所在半场。")
+    measurement = compare(
+        result["review_size"],
+        payload["direction"],
+        payload["attacker"],
+        payload["defender"],
+        payload["ball"],
+        payload["reference"],
+        payload.get("second"),
+    )
+    status = {
+        "close": "position_uncertain",
+        "behind": "ground_onside",
+        "ahead": "offside_position_candidate",
+    }[measurement["relation"]]
+    if half == "own":
+        status = "ground_onside"
+    elif half == "unknown" and status == "offside_position_candidate":
+        status = "half_uncertain"
+    return {
+        "frame": frame,
+        "time_seconds": round(frame / result["fps"], 3),
+        "half": half,
+        "status": status,
+        "measurement": measurement,
+        "method": "manual_foot_points",
+    }

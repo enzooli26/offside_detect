@@ -1,0 +1,1293 @@
+{
+  "version": "V008",
+  "python": "3.13.9",
+  "opencv": "4.13.0",
+  "threads": 2,
+  "offside": {
+    "summary": {
+      "videos": 8,
+      "frames": 3119,
+      "video_s": 110.039,
+      "detect_s": 9.907,
+      "total_s": 24.219,
+      "input_fps": 314.8,
+      "speedup": 4.54,
+      "candidates": 40,
+      "references": 10,
+      "within_250ms": 9,
+      "within_250ms_and_32px": 6
+    },
+    "rows": [
+      {
+        "file": "Offside_clip_1.mp4",
+        "sha256": "3904848da125501cd4cb2b565fdb669cd5288064ca910f84e1aaf7e13be198d3",
+        "frames": 272,
+        "duration_s": 10.88,
+        "detect_s": 0.895,
+        "total_s": 1.267,
+        "rendered": true,
+        "candidates": [
+          [
+            19,
+            "estimate_behind"
+          ],
+          [
+            41,
+            "review_required"
+          ],
+          [
+            61,
+            "estimate_behind"
+          ],
+          [
+            109,
+            "review_required"
+          ],
+          [
+            129,
+            "review_required"
+          ],
+          [
+            143,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 18,
+            "nearest": 19,
+            "offset_px": 19.8,
+            "within_32px": true
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_2.mp4",
+        "sha256": "35a71b721c7969467e122333ab4b698a033425549d4b151164f60c09988c909c",
+        "frames": 482,
+        "duration_s": 16.067,
+        "detect_s": 1.146,
+        "total_s": 1.778,
+        "rendered": true,
+        "candidates": [
+          [
+            22,
+            "estimate_ahead"
+          ],
+          [
+            134,
+            "review_required"
+          ],
+          [
+            154,
+            "estimate_ahead"
+          ],
+          [
+            232,
+            "estimate_close"
+          ],
+          [
+            262,
+            "estimate_ahead"
+          ],
+          [
+            334,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 227,
+            "nearest": 232,
+            "offset_px": 50.0,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_3.mp4",
+        "sha256": "c441d42ff1230ffa6938b982f9ffbe41d98db8a742e25c32a8470608dbe03b25",
+        "frames": 622,
+        "duration_s": 20.733,
+        "detect_s": 1.044,
+        "total_s": 1.562,
+        "rendered": true,
+        "candidates": [
+          [
+            54,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 256,
+            "nearest": null,
+            "offset_px": null,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_4.mp4",
+        "sha256": "b8e1798cea801ed7a778dcc2ca005d6e3dfc0fe51bc0db5005be2105f56ff7bf",
+        "frames": 283,
+        "duration_s": 11.32,
+        "detect_s": 1.167,
+        "total_s": 3.427,
+        "rendered": true,
+        "candidates": [
+          [
+            45,
+            "estimate_behind"
+          ],
+          [
+            121,
+            "estimate_behind"
+          ],
+          [
+            141,
+            "estimate_ahead"
+          ],
+          [
+            155,
+            "review_required"
+          ],
+          [
+            169,
+            "review_required"
+          ],
+          [
+            211,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 206,
+            "nearest": 211,
+            "offset_px": 65.0,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_5.mp4",
+        "sha256": "d9b48e374f2af952fa376498e1b411f0c07f1d00481d75b0c78178ed935fe29e",
+        "frames": 353,
+        "duration_s": 14.12,
+        "detect_s": 1.365,
+        "total_s": 4.076,
+        "rendered": true,
+        "candidates": [
+          [
+            29,
+            "estimate_behind"
+          ],
+          [
+            83,
+            "estimate_ahead"
+          ],
+          [
+            151,
+            "review_required"
+          ],
+          [
+            245,
+            "review_required"
+          ],
+          [
+            265,
+            "review_required"
+          ],
+          [
+            299,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 246,
+            "nearest": 245,
+            "offset_px": 20.1,
+            "within_32px": true
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_6.mp4",
+        "sha256": "54c35f648500d6726339de1e022b69430a5c22bc6b6396aa0da88b1fa406522d",
+        "frames": 569,
+        "duration_s": 18.986,
+        "detect_s": 2.149,
+        "total_s": 5.856,
+        "rendered": true,
+        "candidates": [
+          [
+            62,
+            "review_required"
+          ],
+          [
+            156,
+            "review_required"
+          ],
+          [
+            210,
+            "review_required"
+          ],
+          [
+            250,
+            "review_required"
+          ],
+          [
+            300,
+            "estimate_ahead"
+          ],
+          [
+            420,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 157,
+            "nearest": 156,
+            "offset_px": 15.7,
+            "within_32px": true
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_7.mp4",
+        "sha256": "ed2be407b5a95ea3b6d003f5e557824e79bd12a9ab7cf4a33a62e1ae417f4801",
+        "frames": 196,
+        "duration_s": 6.533,
+        "detect_s": 0.899,
+        "total_s": 2.66,
+        "rendered": true,
+        "candidates": [
+          [
+            4,
+            "estimate_ahead"
+          ],
+          [
+            36,
+            "estimate_behind"
+          ],
+          [
+            56,
+            "estimate_ahead"
+          ],
+          [
+            86,
+            "estimate_ahead"
+          ],
+          [
+            106,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 5,
+            "nearest": 4,
+            "offset_px": 9.8,
+            "within_32px": true
+          },
+          {
+            "frame": 38,
+            "nearest": 36,
+            "offset_px": 56.4,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_8.mp4",
+        "sha256": "8a59be60981cfa06d428f5ed8ac96cc2b8bed90b4f018939421a9bdd532d2ca2",
+        "frames": 342,
+        "duration_s": 11.4,
+        "detect_s": 1.242,
+        "total_s": 3.593,
+        "rendered": true,
+        "candidates": [
+          [
+            20,
+            "estimate_ahead"
+          ],
+          [
+            100,
+            "estimate_ahead"
+          ],
+          [
+            122,
+            "estimate_ahead"
+          ],
+          [
+            178,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 21,
+            "nearest": 20,
+            "offset_px": 5.1,
+            "within_32px": true
+          },
+          {
+            "frame": 103,
+            "nearest": 100,
+            "offset_px": 4.5,
+            "within_32px": true
+          }
+        ]
+      }
+    ]
+  },
+  "other": {
+    "summary": {
+      "videos": 32,
+      "frames": 7612,
+      "video_s": 253.468,
+      "detect_s": 41.717,
+      "total_s": 112.169,
+      "input_fps": 182.5,
+      "speedup": 2.26,
+      "candidates": 124,
+      "references": 0,
+      "within_250ms": 0,
+      "within_250ms_and_32px": 0
+    },
+    "rows": [
+      {
+        "file": "Ball_out_1.mp4",
+        "sha256": "98af3cc16189cfa587077fde25401d199a6b34adc7709b293dae2f8e32fcc2b8",
+        "frames": 150,
+        "duration_s": 6.0,
+        "detect_s": 1.351,
+        "total_s": 2.994,
+        "rendered": true,
+        "candidates": [
+          [
+            27,
+            "estimate_ahead"
+          ],
+          [
+            43,
+            "estimate_ahead"
+          ],
+          [
+            61,
+            "estimate_behind"
+          ],
+          [
+            81,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Ball_out_2.mp4",
+        "sha256": "c5a21e3f1aaeb8a37c39bae8395a6a17d10d3475d0c2ab5d9081fef14008b969",
+        "frames": 125,
+        "duration_s": 5.0,
+        "detect_s": 0.851,
+        "total_s": 2.198,
+        "rendered": true,
+        "candidates": [],
+        "contacts": []
+      },
+      {
+        "file": "Ball_out_3.mp4",
+        "sha256": "497cdfd2328e35aee6480a3c521e849ce343cc67ee97d74d506451512c42e4c4",
+        "frames": 125,
+        "duration_s": 5.0,
+        "detect_s": 0.921,
+        "total_s": 2.288,
+        "rendered": true,
+        "candidates": [
+          [
+            0,
+            "estimate_ahead"
+          ],
+          [
+            69,
+            "review_required"
+          ],
+          [
+            89,
+            "estimate_ahead"
+          ],
+          [
+            103,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Ball_out_4.mp4",
+        "sha256": "a0c9db18435bd271173b5a1860915adb5e0b20496737d5e67dbe91a1188764cb",
+        "frames": 100,
+        "duration_s": 4.0,
+        "detect_s": 0.673,
+        "total_s": 1.776,
+        "rendered": true,
+        "candidates": [
+          [
+            53,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Ball_out_5.mp4",
+        "sha256": "5dbbdfe60affa034014e350f2c63087cced6aede8df7dc49e4e8ddf4fd2211f3",
+        "frames": 175,
+        "duration_s": 7.0,
+        "detect_s": 1.414,
+        "total_s": 3.466,
+        "rendered": true,
+        "candidates": [
+          [
+            11,
+            "review_required"
+          ],
+          [
+            43,
+            "review_required"
+          ],
+          [
+            103,
+            "estimate_behind"
+          ],
+          [
+            117,
+            "review_required"
+          ],
+          [
+            137,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Ball_out_6.mp4",
+        "sha256": "45ceae9b39cdb9f47be97c9f5d0738d0803c7206338c197543e5da5324a78eb8",
+        "frames": 175,
+        "duration_s": 7.0,
+        "detect_s": 1.514,
+        "total_s": 3.541,
+        "rendered": true,
+        "candidates": [
+          [
+            9,
+            "review_required"
+          ],
+          [
+            71,
+            "estimate_behind"
+          ],
+          [
+            113,
+            "review_required"
+          ],
+          [
+            143,
+            "estimate_behind"
+          ],
+          [
+            157,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Ball_out_7.mp4",
+        "sha256": "d41a98bd255e9d19f6c2196ec812a7de4d9ac497f59ae7d347d3e8bf7d69b0b3",
+        "frames": 300,
+        "duration_s": 10.0,
+        "detect_s": 1.218,
+        "total_s": 3.554,
+        "rendered": true,
+        "candidates": [
+          [
+            54,
+            "estimate_close"
+          ],
+          [
+            84,
+            "estimate_behind"
+          ],
+          [
+            104,
+            "estimate_ahead"
+          ],
+          [
+            126,
+            "estimate_ahead"
+          ],
+          [
+            148,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Ball_out_8.mp4",
+        "sha256": "afb3dd4f1940055e268e9deaf6bf19effeb2b7f29ae0e2dc0bace9ed673a52ee",
+        "frames": 120,
+        "duration_s": 4.0,
+        "detect_s": 1.029,
+        "total_s": 2.427,
+        "rendered": true,
+        "candidates": [
+          [
+            0,
+            "estimate_ahead"
+          ],
+          [
+            32,
+            "estimate_behind"
+          ],
+          [
+            86,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Corner_kick_1.mp4",
+        "sha256": "e2c106e0c203597ef5c6d654b22bf6f0fd629e01ab4e162c26f6816fb7898148",
+        "frames": 125,
+        "duration_s": 5.0,
+        "detect_s": 0.961,
+        "total_s": 2.49,
+        "rendered": true,
+        "candidates": [
+          [
+            11,
+            "review_required"
+          ],
+          [
+            25,
+            "review_required"
+          ],
+          [
+            39,
+            "estimate_ahead"
+          ],
+          [
+            75,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Corner_kick_2.mp4",
+        "sha256": "5caeb73bdcea25f931e079cb83d22e79f17d10296401b5c77beef2d2018b43c0",
+        "frames": 200,
+        "duration_s": 8.0,
+        "detect_s": 1.793,
+        "total_s": 3.989,
+        "rendered": true,
+        "candidates": [
+          [
+            15,
+            "estimate_behind"
+          ],
+          [
+            49,
+            "estimate_behind"
+          ],
+          [
+            63,
+            "estimate_behind"
+          ],
+          [
+            79,
+            "estimate_ahead"
+          ],
+          [
+            133,
+            "estimate_behind"
+          ],
+          [
+            155,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Corner_kick_3.mp4",
+        "sha256": "ed1ae383f94d970674ae7aeff1960ec1f8e26193170259ade9f91dae295f1a83",
+        "frames": 200,
+        "duration_s": 8.0,
+        "detect_s": 1.478,
+        "total_s": 3.655,
+        "rendered": true,
+        "candidates": [
+          [
+            17,
+            "review_required"
+          ],
+          [
+            55,
+            "review_required"
+          ],
+          [
+            91,
+            "review_required"
+          ],
+          [
+            125,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Corner_kick_4.mp4",
+        "sha256": "850266c45805f66be03dbe730952beab22dde1b7c10a95817459fa1ceb85d83f",
+        "frames": 175,
+        "duration_s": 7.0,
+        "detect_s": 1.075,
+        "total_s": 2.998,
+        "rendered": true,
+        "candidates": [
+          [
+            65,
+            "review_required"
+          ],
+          [
+            161,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Goal_1.mp4",
+        "sha256": "3e1a29e29ec04ebd1d46e5a2d38f8931bcd471b406e8fa085dadba592a6eef4f",
+        "frames": 429,
+        "duration_s": 8.587,
+        "detect_s": 1.2,
+        "total_s": 4.291,
+        "rendered": true,
+        "candidates": [
+          [
+            102,
+            "estimate_ahead"
+          ],
+          [
+            207,
+            "estimate_ahead"
+          ],
+          [
+            288,
+            "estimate_ahead"
+          ],
+          [
+            360,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Goal_2.mp4",
+        "sha256": "1e44b518aa028443dd25599aa51fb0cb45fd87a8e07cbb49c8499bc62e1bf0ec",
+        "frames": 495,
+        "duration_s": 9.907,
+        "detect_s": 1.311,
+        "total_s": 4.777,
+        "rendered": true,
+        "candidates": [
+          [
+            270,
+            "estimate_behind"
+          ],
+          [
+            306,
+            "estimate_behind"
+          ],
+          [
+            342,
+            "estimate_ahead"
+          ],
+          [
+            432,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Goal_3.mp4",
+        "sha256": "59bc8e0093fdbdc9fb1149f59075b5a99d394b3b7e3bb89d2e3508132d7f4435",
+        "frames": 646,
+        "duration_s": 12.921,
+        "detect_s": 1.527,
+        "total_s": 5.869,
+        "rendered": true,
+        "candidates": [
+          [
+            45,
+            "review_required"
+          ],
+          [
+            207,
+            "estimate_ahead"
+          ],
+          [
+            462,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "goal_kick_1.mp4",
+        "sha256": "1c2a413240d997d52f4334cae1a23769f05b65660853748dd18f6749526f9b15",
+        "frames": 175,
+        "duration_s": 7.0,
+        "detect_s": 1.458,
+        "total_s": 3.444,
+        "rendered": true,
+        "candidates": [
+          [
+            5,
+            "estimate_behind"
+          ],
+          [
+            21,
+            "estimate_behind"
+          ],
+          [
+            89,
+            "estimate_behind"
+          ],
+          [
+            127,
+            "estimate_ahead"
+          ],
+          [
+            141,
+            "review_required"
+          ],
+          [
+            161,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "goal_kick_2.mp4",
+        "sha256": "5ef7aac0466f9ca3ef1b9481fa1417f9c43106e91c2693192f8fca8127f3e52a",
+        "frames": 200,
+        "duration_s": 8.0,
+        "detect_s": 1.545,
+        "total_s": 3.872,
+        "rendered": true,
+        "candidates": [
+          [
+            21,
+            "estimate_behind"
+          ],
+          [
+            37,
+            "review_required"
+          ],
+          [
+            65,
+            "estimate_behind"
+          ],
+          [
+            97,
+            "review_required"
+          ],
+          [
+            113,
+            "review_required"
+          ],
+          [
+            177,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "goal_kick_3.mp4",
+        "sha256": "995db3bf0c439861c33f674b69e6497cf7be0db4874a4d4fd7a676026f93e7b4",
+        "frames": 125,
+        "duration_s": 5.0,
+        "detect_s": 0.87,
+        "total_s": 2.282,
+        "rendered": true,
+        "candidates": [
+          [
+            65,
+            "estimate_behind"
+          ],
+          [
+            81,
+            "review_required"
+          ],
+          [
+            99,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "goal_kick_4.mp4",
+        "sha256": "577e410530bc7395a36c41a9a05b079e30c3148e9d7e808c83fb72541ff2accf",
+        "frames": 90,
+        "duration_s": 3.0,
+        "detect_s": 0.407,
+        "total_s": 1.159,
+        "rendered": true,
+        "candidates": [
+          [
+            0,
+            "review_required"
+          ],
+          [
+            22,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "goal_kick_5.mp4",
+        "sha256": "c90c915b8561944172e272d0512dd46c6d9f6d6d3dc506090ff710c990b44931",
+        "frames": 180,
+        "duration_s": 6.0,
+        "detect_s": 0.864,
+        "total_s": 2.444,
+        "rendered": true,
+        "candidates": [
+          [
+            24,
+            "estimate_ahead"
+          ],
+          [
+            56,
+            "review_required"
+          ],
+          [
+            82,
+            "review_required"
+          ],
+          [
+            102,
+            "review_required"
+          ],
+          [
+            120,
+            "review_required"
+          ],
+          [
+            140,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_1.mp4",
+        "sha256": "4bfede71efa32766662b5231aa0e7fcd5a668d86b60510a44b9978ff274b6686",
+        "frames": 423,
+        "duration_s": 16.92,
+        "detect_s": 1.611,
+        "total_s": 4.555,
+        "rendered": true,
+        "candidates": [
+          [
+            0,
+            "estimate_ahead"
+          ],
+          [
+            35,
+            "review_required"
+          ],
+          [
+            59,
+            "review_required"
+          ],
+          [
+            75,
+            "review_required"
+          ],
+          [
+            117,
+            "review_required"
+          ],
+          [
+            217,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_10.mp4",
+        "sha256": "345404d204c3e9c821653f008d2371630a630ded3a5ff25cad1d379bb2928fa9",
+        "frames": 210,
+        "duration_s": 7.0,
+        "detect_s": 1.616,
+        "total_s": 3.949,
+        "rendered": true,
+        "candidates": [
+          [
+            0,
+            "estimate_behind"
+          ],
+          [
+            34,
+            "estimate_behind"
+          ],
+          [
+            52,
+            "estimate_ahead"
+          ],
+          [
+            122,
+            "estimate_ahead"
+          ],
+          [
+            156,
+            "review_required"
+          ],
+          [
+            174,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_11.mp4",
+        "sha256": "b0fc4628d42a290d8e7b4f83f34ea2028961966f31a849aaf7c991a0654aa2f2",
+        "frames": 210,
+        "duration_s": 7.0,
+        "detect_s": 1.807,
+        "total_s": 4.159,
+        "rendered": true,
+        "candidates": [
+          [
+            4,
+            "review_required"
+          ],
+          [
+            62,
+            "estimate_ahead"
+          ],
+          [
+            104,
+            "estimate_ahead"
+          ],
+          [
+            124,
+            "estimate_ahead"
+          ],
+          [
+            162,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_12.mp4",
+        "sha256": "e0064e8b13f5215128ba13e71b02e0544bed3259fb8e02c82b891c679de1bed1",
+        "frames": 100,
+        "duration_s": 4.0,
+        "detect_s": 0.308,
+        "total_s": 0.995,
+        "rendered": true,
+        "candidates": [],
+        "contacts": []
+      },
+      {
+        "file": "Hand_2.mp4",
+        "sha256": "1e47c4a409489f79dbb7b1208b01696844c4fdac30e0d3f6dd24bc83203bcf61",
+        "frames": 576,
+        "duration_s": 19.2,
+        "detect_s": 1.618,
+        "total_s": 5.635,
+        "rendered": true,
+        "candidates": [
+          [
+            42,
+            "estimate_ahead"
+          ],
+          [
+            96,
+            "estimate_ahead"
+          ],
+          [
+            158,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_3.mp4",
+        "sha256": "ff39e65a6ed11d4d2b87e6384bacc93f941d2c190347476b4714a5c4859a4c7b",
+        "frames": 250,
+        "duration_s": 10.0,
+        "detect_s": 1.697,
+        "total_s": 4.446,
+        "rendered": true,
+        "candidates": [
+          [
+            21,
+            "review_required"
+          ],
+          [
+            81,
+            "review_required"
+          ],
+          [
+            105,
+            "estimate_behind"
+          ],
+          [
+            143,
+            "estimate_behind"
+          ],
+          [
+            236,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_4.mp4",
+        "sha256": "c8cd6af059f02d9c0c1e24467ca2092eaa457fbe32a00b6290bba59bae5bc0ae",
+        "frames": 208,
+        "duration_s": 6.933,
+        "detect_s": 0.814,
+        "total_s": 2.242,
+        "rendered": true,
+        "candidates": [
+          [
+            34,
+            "estimate_behind"
+          ],
+          [
+            102,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_5.mp4",
+        "sha256": "52c159b4470a8fbcd0acc681736d6c378bebb90b1d96fa46d1602f339540f0a5",
+        "frames": 275,
+        "duration_s": 11.0,
+        "detect_s": 2.004,
+        "total_s": 4.724,
+        "rendered": true,
+        "candidates": [
+          [
+            57,
+            "estimate_behind"
+          ],
+          [
+            83,
+            "estimate_ahead"
+          ],
+          [
+            97,
+            "estimate_ahead"
+          ],
+          [
+            135,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_6.mp4",
+        "sha256": "46639e00b354537a6fed6e67bcba71a3fe392775abaef8651b12e00d4182afc4",
+        "frames": 420,
+        "duration_s": 14.0,
+        "detect_s": 2.493,
+        "total_s": 6.874,
+        "rendered": true,
+        "candidates": [
+          [
+            18,
+            "estimate_close"
+          ],
+          [
+            56,
+            "review_required"
+          ],
+          [
+            98,
+            "review_required"
+          ],
+          [
+            120,
+            "estimate_ahead"
+          ],
+          [
+            286,
+            "estimate_ahead"
+          ],
+          [
+            346,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_7.mp4",
+        "sha256": "0b75c94090f6ddef8dcfff0d0129f9c13e6f6eccf26e012e5361fd11ad1b0901",
+        "frames": 300,
+        "duration_s": 10.0,
+        "detect_s": 1.998,
+        "total_s": 4.985,
+        "rendered": true,
+        "candidates": [
+          [
+            16,
+            "review_required"
+          ],
+          [
+            46,
+            "estimate_behind"
+          ],
+          [
+            64,
+            "review_required"
+          ],
+          [
+            244,
+            "estimate_ahead"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_8.mp4",
+        "sha256": "e6d878cee7e56b24d1bef3e3836e796a99bd20518240b98d8aa6f216894c3adc",
+        "frames": 210,
+        "duration_s": 7.0,
+        "detect_s": 1.537,
+        "total_s": 3.878,
+        "rendered": true,
+        "candidates": [
+          [
+            2,
+            "estimate_behind"
+          ],
+          [
+            22,
+            "estimate_behind"
+          ],
+          [
+            48,
+            "estimate_behind"
+          ],
+          [
+            102,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": []
+      },
+      {
+        "file": "Hand_9.mp4",
+        "sha256": "d049b59b293746014928f298ab36f927551982625262f9b17b15095e02dc6568",
+        "frames": 120,
+        "duration_s": 4.0,
+        "detect_s": 0.754,
+        "total_s": 2.213,
+        "rendered": true,
+        "candidates": [
+          [
+            22,
+            "review_required"
+          ],
+          [
+            68,
+            "review_required"
+          ]
+        ],
+        "contacts": []
+      }
+    ]
+  },
+  "external": {
+    "summary": {
+      "videos": 2,
+      "frames": 791,
+      "video_s": 26.632,
+      "detect_s": 1.478,
+      "total_s": 3.092,
+      "input_fps": 535.2,
+      "speedup": 8.61,
+      "candidates": 1,
+      "references": 1,
+      "within_250ms": 1,
+      "within_250ms_and_32px": 1
+    },
+    "rows": [
+      {
+        "file": "Offside_normal-full.mp4",
+        "sha256": "639b0db2734da97072335da706c986aedd8568c45178a0977d82b0428ad9f0b4",
+        "frames": 141,
+        "duration_s": 4.705,
+        "detect_s": 0.55,
+        "total_s": 1.488,
+        "rendered": true,
+        "candidates": [
+          [
+            26,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 26,
+            "nearest": 26,
+            "offset_px": 2.0,
+            "within_32px": true
+          }
+        ]
+      },
+      {
+        "file": "vid8-full.mp4",
+        "sha256": "4df0f76679aabde642a7e0dc35647764051aeea351ad0294eb917200a9115cc8",
+        "frames": 650,
+        "duration_s": 21.927,
+        "detect_s": 0.928,
+        "total_s": 1.604,
+        "rendered": true,
+        "candidates": [],
+        "contacts": []
+      }
+    ]
+  }
+}

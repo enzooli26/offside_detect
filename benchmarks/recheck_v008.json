@@ -1,0 +1,347 @@
+{
+  "version": "V008",
+  "python": "3.13.9",
+  "opencv": "4.13.0",
+  "threads": 2,
+  "offside": {
+    "summary": {
+      "videos": 8,
+      "frames": 3119,
+      "video_s": 110.039,
+      "detect_s": 10.424,
+      "total_s": 24.609,
+      "input_fps": 299.2,
+      "speedup": 4.47,
+      "candidates": 40,
+      "references": 10,
+      "within_250ms": 9,
+      "within_250ms_and_32px": 6
+    },
+    "rows": [
+      {
+        "file": "Offside_clip_1.mp4",
+        "sha256": "3904848da125501cd4cb2b565fdb669cd5288064ca910f84e1aaf7e13be198d3",
+        "frames": 272,
+        "duration_s": 10.88,
+        "detect_s": 0.969,
+        "total_s": 1.331,
+        "rendered": true,
+        "candidates": [
+          [
+            19,
+            "estimate_behind"
+          ],
+          [
+            41,
+            "review_required"
+          ],
+          [
+            61,
+            "estimate_behind"
+          ],
+          [
+            109,
+            "review_required"
+          ],
+          [
+            129,
+            "review_required"
+          ],
+          [
+            143,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 18,
+            "nearest": 19,
+            "offset_px": 19.8,
+            "within_32px": true
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_2.mp4",
+        "sha256": "35a71b721c7969467e122333ab4b698a033425549d4b151164f60c09988c909c",
+        "frames": 482,
+        "duration_s": 16.067,
+        "detect_s": 1.15,
+        "total_s": 1.788,
+        "rendered": true,
+        "candidates": [
+          [
+            22,
+            "estimate_ahead"
+          ],
+          [
+            134,
+            "review_required"
+          ],
+          [
+            154,
+            "estimate_ahead"
+          ],
+          [
+            232,
+            "estimate_close"
+          ],
+          [
+            262,
+            "estimate_ahead"
+          ],
+          [
+            334,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 227,
+            "nearest": 232,
+            "offset_px": 50.0,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_3.mp4",
+        "sha256": "c441d42ff1230ffa6938b982f9ffbe41d98db8a742e25c32a8470608dbe03b25",
+        "frames": 622,
+        "duration_s": 20.733,
+        "detect_s": 1.019,
+        "total_s": 1.563,
+        "rendered": true,
+        "candidates": [
+          [
+            54,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 256,
+            "nearest": null,
+            "offset_px": null,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_4.mp4",
+        "sha256": "b8e1798cea801ed7a778dcc2ca005d6e3dfc0fe51bc0db5005be2105f56ff7bf",
+        "frames": 283,
+        "duration_s": 11.32,
+        "detect_s": 1.325,
+        "total_s": 3.511,
+        "rendered": true,
+        "candidates": [
+          [
+            45,
+            "estimate_behind"
+          ],
+          [
+            121,
+            "estimate_behind"
+          ],
+          [
+            141,
+            "estimate_ahead"
+          ],
+          [
+            155,
+            "review_required"
+          ],
+          [
+            169,
+            "review_required"
+          ],
+          [
+            211,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 206,
+            "nearest": 211,
+            "offset_px": 65.0,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_5.mp4",
+        "sha256": "d9b48e374f2af952fa376498e1b411f0c07f1d00481d75b0c78178ed935fe29e",
+        "frames": 353,
+        "duration_s": 14.12,
+        "detect_s": 1.477,
+        "total_s": 4.21,
+        "rendered": true,
+        "candidates": [
+          [
+            29,
+            "estimate_behind"
+          ],
+          [
+            83,
+            "estimate_ahead"
+          ],
+          [
+            151,
+            "review_required"
+          ],
+          [
+            245,
+            "review_required"
+          ],
+          [
+            265,
+            "review_required"
+          ],
+          [
+            299,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 246,
+            "nearest": 245,
+            "offset_px": 20.1,
+            "within_32px": true
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_6.mp4",
+        "sha256": "54c35f648500d6726339de1e022b69430a5c22bc6b6396aa0da88b1fa406522d",
+        "frames": 569,
+        "duration_s": 18.986,
+        "detect_s": 2.304,
+        "total_s": 5.93,
+        "rendered": true,
+        "candidates": [
+          [
+            62,
+            "review_required"
+          ],
+          [
+            156,
+            "review_required"
+          ],
+          [
+            210,
+            "review_required"
+          ],
+          [
+            250,
+            "review_required"
+          ],
+          [
+            300,
+            "estimate_ahead"
+          ],
+          [
+            420,
+            "review_required"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 157,
+            "nearest": 156,
+            "offset_px": 15.7,
+            "within_32px": true
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_7.mp4",
+        "sha256": "ed2be407b5a95ea3b6d003f5e557824e79bd12a9ab7cf4a33a62e1ae417f4801",
+        "frames": 196,
+        "duration_s": 6.533,
+        "detect_s": 0.894,
+        "total_s": 2.575,
+        "rendered": true,
+        "candidates": [
+          [
+            4,
+            "estimate_ahead"
+          ],
+          [
+            36,
+            "estimate_behind"
+          ],
+          [
+            56,
+            "estimate_ahead"
+          ],
+          [
+            86,
+            "estimate_ahead"
+          ],
+          [
+            106,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 5,
+            "nearest": 4,
+            "offset_px": 9.8,
+            "within_32px": true
+          },
+          {
+            "frame": 38,
+            "nearest": 36,
+            "offset_px": 56.4,
+            "within_32px": false
+          }
+        ]
+      },
+      {
+        "file": "Offside_clip_8.mp4",
+        "sha256": "8a59be60981cfa06d428f5ed8ac96cc2b8bed90b4f018939421a9bdd532d2ca2",
+        "frames": 342,
+        "duration_s": 11.4,
+        "detect_s": 1.286,
+        "total_s": 3.701,
+        "rendered": true,
+        "candidates": [
+          [
+            20,
+            "estimate_ahead"
+          ],
+          [
+            100,
+            "estimate_ahead"
+          ],
+          [
+            122,
+            "estimate_ahead"
+          ],
+          [
+            178,
+            "estimate_behind"
+          ]
+        ],
+        "contacts": [
+          {
+            "frame": 21,
+            "nearest": 20,
+            "offset_px": 5.1,
+            "within_32px": true
+          },
+          {
+            "frame": 103,
+            "nearest": 100,
+            "offset_px": 4.5,
+            "within_32px": true
+          }
+        ]
+      }
+    ]
+  }
+}

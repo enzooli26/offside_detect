@@ -23,7 +23,7 @@ def launch():
                 raise ValueError("invalid saved port")
             url = f"http://127.0.0.1:{port}"
             with urlopen(url + "/api/health", timeout=1) as response:
-                if json.load(response).get("app") == "offside-studio-v007":
+                if json.load(response).get("app") == "offside-studio-v008":
                     webbrowser.open(url)
                     return
         except Exception:
