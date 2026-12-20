@@ -34,7 +34,7 @@ def clip(path, seed, ahead, mirror):
     target_y = int(rng.integers(125, 201))
     people = [
         [(170, 210), (receiver, target_y), (230, 90), (300, 295)],
-        [(440, 250), (385, 87), (348, 192), (395, 320), (564, 180)],
+        [(440, 250), (385, 87), (348, 192), (395, 320)],
     ]
     try:
         for t in range(count):
@@ -96,7 +96,7 @@ def main():
         json.dumps(
             {
                 "version": "V012",
-                "visible_last_opponent": True,
+                "visible_last_opponent": False,
                 "synthetic_only": True,
                 "cases": len(cases),
                 "correct": sum(c["correct"] for c in cases),

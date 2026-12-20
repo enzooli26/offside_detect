@@ -284,7 +284,7 @@ def position_evidence(raw, evidence, config, neighbors):
     def order(p):
         return rank(p["position_point"])
 
-    defender = sorted(defense, key=order, reverse=True)[1]
+    defender = max(defense, key=order)
     receiver = max(attack, key=order)
     reference, second = geometry["references"]
     measurement = compare(
@@ -302,6 +302,6 @@ def position_evidence(raw, evidence, config, neighbors):
         defender_part=defender.get("part", "foot"),
         attacker_foot=receiver["foot"],
         defender_foot=defender["foot"],
-        defender_order="second_visible_opponent",
+        defender_order="last_visible_opponent",
     )
     evidence["estimate"] = measurement

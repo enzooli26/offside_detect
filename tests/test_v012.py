@@ -98,7 +98,7 @@ class PerspectiveTests(TestCase):
         self.assertNotIn("estimate", evidence)
         paint(SECOND)
         position_evidence(image, evidence, Modules(), [])
-        self.assertEqual(evidence["estimate"]["defender"], [300, 100])
+        self.assertEqual(evidence["estimate"]["defender"], [470, 180])
         self.assertEqual(evidence["estimate"]["relation"], "behind")
         self.assertEqual(evidence["geometry"]["inliers"], 2)
 

@@ -91,7 +91,7 @@ def describe(score, item, evidence, timing, size, fps):
         message = "画面长时间静止，请核对是否为触球回放。"
     if estimate := evidence.get("estimate"):
         status = "estimate_" + estimate["relation"]
-        message = "按可见异色队员中的倒数第二人划线。请核对门将、接球人、半场与方向。"
+        message = "取可见对手中最靠近球门的一人作为防守参考点。请核对门将、接球人、半场与方向。"
         if "pose" in evidence:
             message += " 身体部位按脚点行近似投影。"
     elif evidence.get("geometry_status") == "insufficient_lines":
