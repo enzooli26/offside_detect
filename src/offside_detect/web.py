@@ -21,6 +21,7 @@ import numpy as np
 from .geometry import FieldCalibration
 from .automatic import analyze_video
 from .football import Modules, availability, download
+from .pose import WEIGHTS as POSE
 from .broadcast import analyze as analyze_broadcast, adjudicate as adjudicate_broadcast, read_frame
 from .pipeline import load_events, load_tracks, run_video
 from .renderer import render_frame
@@ -121,10 +122,7 @@ class Workspace:
             config = Modules.parse(modules)
             if config != Modules() and (manual or mode != "broadcast"):
                 raise ValueError("可选检测模块仅支持转播镜头。")
-            if config.neural:
-                state = availability()
-                if not state["ready"]:
-                    raise ValueError(state["message"])
+            config.validate()
             if manual:
                 inputs = self.validate(job_id, threshold)
             else:
@@ -324,9 +322,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             route = urlsplit(self.path).path
             if route == "/api/health":
-                self.json_response({"app": "offside-studio-v011"})
+                self.json_response({"app": "offside-studio-v012"})
             elif route == "/api/samples":
-                self.json_response({"samples":[p.name for p in self.server.workspace.samples], "model": availability()})
+                self.json_response({"samples":[p.name for p in self.server.workspace.samples], "model": availability(), "pose": POSE.status()})
             elif match := re.fullmatch(r"/api/samples/(\d+)\.jpg", route):
                 samples = self.server.workspace.samples
                 if int(match[1]) >= len(samples):
@@ -374,7 +372,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             route = urlsplit(self.path).path
             workspace = self.server.workspace
-            if route == "/api/model":
+            if route == "/api/pose-model":
+                if POSE.status()["download"]:
+                    POSE.install()
+                self.json_response(POSE.status())
+            elif route == "/api/model":
                 if availability()["download"]:
                     download()
                 self.json_response(availability())

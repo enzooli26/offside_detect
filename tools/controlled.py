@@ -1,4 +1,4 @@
-"""V008 controlled position regression on generated clips with known foot points."""
+"""V012 controlled position regression on generated clips with known foot points."""
 
 import json
 from pathlib import Path
@@ -34,7 +34,7 @@ def clip(path, seed, ahead, mirror):
     target_y = int(rng.integers(125, 201))
     people = [
         [(170, 210), (receiver, target_y), (230, 90), (300, 295)],
-        [(440, 250), (385, 87), (348, 192), (395, 320)],
+        [(440, 250), (385, 87), (348, 192), (395, 320), (564, 180)],
     ]
     try:
         for t in range(count):
@@ -95,7 +95,8 @@ def main():
     print(
         json.dumps(
             {
-                "version": "V008",
+                "version": "V012",
+                "visible_last_opponent": True,
                 "synthetic_only": True,
                 "cases": len(cases),
                 "correct": sum(c["correct"] for c in cases),

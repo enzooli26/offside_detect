@@ -74,7 +74,21 @@
               <label><input type="radio" name="timing" value="classic" checked>固定回推</label>
               <label><input type="radio" name="timing" value="refine">逐帧精检</label>
             </div>
-            <div class="row"><small id="model-state" role="status">正在检查本地模型…</small><button id="download" hidden>下载模型</button></div>
+            <div class="switch" role="group" aria-label="身体部位定位">
+              <span>部位定位</span>
+              <label><input type="radio" name="body" value="classic" checked>脚点</label>
+              <label><input type="radio" name="body" value="pose" disabled>YOLO Pose</label>
+            </div>
+            <label class="tracking">球员跟踪<select id="tracking" name="tracking">
+              <option value="classic">原有方式 · 精检窗口关联</option>
+              <option value="kalman">卡尔曼滤波</option>
+              <option value="bytetrack">ByteTrack + 卡尔曼滤波</option>
+            </select></label>
+            <div class="perspective"><span>自动划线</span><b>多场线透视</b><small>至少 2 条</small></div>
+            <div id="weights">
+            <div class="row"><small id="model-state" role="status">正在检查本地模型…</small><button id="download" hidden>下载检测模型</button></div>
+            <div class="row"><small id="pose-state" role="status">正在检查姿态模型…</small><button id="pose-download" hidden>下载姿态模型</button></div>
+            </div>
           </section>
           <div id="annotations" hidden><label>球场标定<input id="calibration" type="file" accept=".json"></label><label>事件与轨迹<input id="events" type="file" accept=".json"></label><label>干扰提示阈值<input id="threshold" type="number" value="0.7" min="0" max="1" step="0.05"></label></div>
           <button class="primary" id="start" disabled>开始分析 <span>→</span></button>
@@ -85,7 +99,7 @@
       <section id="result" hidden>
         <div class="row bar"><h2 id="verdict">位置复核</h2><span id="margin" class="mono"></span></div>
         <div class="pad">
-          <div id="methods" hidden><small id="config"></small><div id="timing"></div></div>
+          <div id="methods" hidden><small id="config"></small><div id="timing"></div><div id="geometry"></div><small id="body-detail"></small></div>
           <p id="reason"></p>
           <div id="tools">
             <div class="pair"><label>进攻方向<select id="direction"><option value="right">向右 →</option><option value="left">向左 ←</option><option value="up">向上 ↑</option><option value="down">向下 ↓</option></select></label>
@@ -102,12 +116,15 @@
     </aside>
   </div>
   <section class="card strip" id="strip" hidden><div class="row bar"><h2>传球候选与复核</h2><small id="count"></small></div><div id="events-list"></div></section>
-  <footer class="row"><span>OFFSIDE STUDIO &nbsp; / &nbsp; V011</span><span>OpenCV &nbsp; / &nbsp; 可选 YOLO26n</span></footer>
+  <footer class="row"><span>OFFSIDE STUDIO &nbsp; / &nbsp; V012</span><span>OpenCV &nbsp; / &nbsp; YOLO Pose &nbsp; / &nbsp; ByteTrack</span></footer>
 </main>
 <dialog id="guide"><form method="dialog"><button aria-label="关闭指南">×</button></form>
   <h2>如何复核一次传球</h2>
   <p>转播镜头适合短片。系统在草地上搜索移动亮点，按轨迹和触球距离筛选候选。镜头切换、遮挡和相似球衣可能导致误报或漏检。</p>
-  <p>转播模式默认使用传统算法，可独立切换三个模块。足球融合保留白顶帽亮点并加入模型球点，球员增强以检测框底部估计脚点。两项共用本机 YOLO26n，首次使用需安装 ONNX Runtime 并下载 AGPL-3.0 模型。</p>
+  <p>转播模式默认使用传统算法，可独立切换五个模块。足球融合保留白顶帽亮点并加入模型球点，球员增强以检测框底部估计脚点。两项共用本机 YOLO26n，首次使用需安装 ONNX Runtime 并下载 AGPL-3.0 模型。</p>
+  <p>自动划线始终使用至少两条与球门线同方向的场线。白色虚线是参考线，绿色实线是越位界限。场线不足时会尝试从同镜头邻帧补线，仍不可靠则暂停自动划线。请检查自动选择的参考线。</p>
+  <p>YOLO Pose 在候选帧估计 17 个关键点。手腕和肘部只用于显示。头、肩、髋、膝、踝按脚点所在行近似投影，关键点不足时使用原脚点。单镜头无法精确恢复三维位置。姿态权重采用 AGPL-3.0。</p>
+  <p>原有跟踪只在逐帧精检窗口内关联。卡尔曼滤波和 ByteTrack 在整段转播逐帧跟踪，切镜时重建编号。ByteTrack 额外利用低分观测续接已有轨迹，建议搭配 YOLO26n。</p>
   <p>逐帧精检可独立使用。它在候选前后约半秒内追踪球员，检查球靠近脚点后是否离开。证据不足时保留原帧。增强选项会增加处理时间。</p>
   <p>点击候选，拖动滑块或用左右方向键找到队友传球的首次触球帧。可在没有候选的帧上直接补标。</p>
   <p>确认进攻方向和半场，依次点选接球人脚点、倒数第二名对手脚点及球的地面位置。对手排序包括守门员。沿禁区前沿、中线或球门线标两点，有条件时再加一条同方向场线。鼠标悬停可放大细节，点击已有标记按钮可重新选点。</p>

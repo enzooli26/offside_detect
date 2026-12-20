@@ -6,8 +6,9 @@ from time import perf_counter
 import cv2
 
 from .broadcast_detector import scan, proposals
-from .football import Detector, Modules, availability
-from .position import inspect_frame, compare
+from .football import Detector, Modules
+from .position import inspect_frame, compare, position_evidence
+from .pose import BONES
 
 
 def read_frame(path, index, size=None):
@@ -90,7 +91,15 @@ def describe(score, item, evidence, timing, size, fps):
         message = "画面长时间静止，请核对是否为触球回放。"
     if estimate := evidence.get("estimate"):
         status = "estimate_" + estimate["relation"]
-        message = "假定最前同色队员接球，且最前异色队员身后另有一名对手。请核对球队、半场和方向。"
+        message = "按可见异色队员中的倒数第二人划线。请核对门将、接球人、半场与方向。"
+        if "pose" in evidence:
+            message += " 身体部位按脚点行近似投影。"
+    elif evidence.get("geometry_status") == "insufficient_lines":
+        message = "缺少两条可靠的同向场线，已暂停自动划线。请手动标记。"
+    elif evidence.get("geometry_status") == "ambiguous_direction":
+        message = "可能是横传，无法确认场线朝向。请手动选择进攻方向和参考线。"
+    elif "geometry" in evidence:
+        message = "场线已定位，球队或防线证据不足。请核对人选。"
     return {
         "frame": item.frame,
         "time_seconds": round(item.frame / fps, 3),
@@ -117,10 +126,36 @@ def overlay(frame, event):
         color = [(248, 204, 74), (108, 225, 255), (230, 230, 230)][
             player["team"] if player["team"] is not None else 2
         ]
+        if "keypoints" in player:
+            joints = player["keypoints"]
+            for a, b in BONES:
+                if joints[a] and joints[b]:
+                    cv2.line(image, pt(joints[a]), pt(joints[b]), color, 1, cv2.LINE_AA)
+        if "part_pixel" in player and player["part"] != "foot":
+            cv2.line(
+                image,
+                pt(player["part_pixel"]),
+                pt(player["position_point"]),
+                (100, 240, 190),
+                1,
+            )
         if "box" in player:
             box = player["box"]
             cv2.rectangle(image, pt(box[:2]), pt(box[2:]), color, 1, cv2.LINE_AA)
+            if "track_id" in player:
+                cv2.putText(
+                    image,
+                    str(player["track_id"]),
+                    pt(box[:2]),
+                    0,
+                    0.35,
+                    color,
+                    1,
+                    cv2.LINE_AA,
+                )
         cv2.circle(image, pt(player["foot"]), 4, color, 2, cv2.LINE_AA)
+    for stripe in info.get("geometry", {}).get("references", []):
+        cv2.line(image, pt(stripe[:2]), pt(stripe[2:]), (220, 224, 180), 1, cv2.LINE_AA)
     if info["ball"]:
         cv2.circle(image, pt(info["ball"]), 10, (240, 250, 255), 2, cv2.LINE_AA)
     estimate = info.get("estimate")
@@ -141,7 +176,17 @@ def overlay(frame, event):
     return image
 
 
-def render(path, output, fps, actual, events, progress, save_preview):
+def render(
+    path,
+    output,
+    fps,
+    actual,
+    events,
+    progress,
+    save_preview,
+    tracks=None,
+    review_size=None,
+):
     cap = cv2.VideoCapture(str(path))
     w, h = (int(cap.get(k)) for k in (3, 4))
     scale = min(1280 / w, 720 / h, 1.0)
@@ -158,6 +203,22 @@ def render(path, output, fps, actual, events, progress, save_preview):
             source = cv2.resize(source, size)
             event = lookup.get(i)
             canvas = overlay(source, event) if event else source
+            if tracks and not event:
+                for key, x, y, u, v in tracks[i]:
+                    a, b = (
+                        round(x * size[0] / review_size[0]),
+                        round(y * size[1] / review_size[1]),
+                    )
+                    cv2.putText(
+                        canvas,
+                        str(key),
+                        (a, b),
+                        0,
+                        0.36,
+                        (163, 255, 209),
+                        1,
+                        cv2.LINE_AA,
+                    )
             if event or i == 0:
                 if save_preview:
                     save_preview(i, canvas, source, event)
@@ -173,6 +234,48 @@ def render(path, output, fps, actual, events, progress, save_preview):
         cap.release()
 
 
+def add_geometry(path, rows, config, fps, count, samples, stride, progress):
+    if not rows:
+        return
+    cap = cv2.VideoCapture(str(path))
+
+    def grab(i):
+        cap.set(cv2.CAP_PROP_POS_FRAMES, i)
+        ok, image = cap.read()
+        if ok:
+            return image
+        return None
+
+    def neighbors(center):
+        for delta in dict.fromkeys(
+            (max(1, round(fps * 0.16)), max(2, round(fps * 0.4)))
+        ):
+            for i in (center - delta, center + delta):
+                if not 0 <= i < count:
+                    continue
+                lo, hi = sorted((center // stride, i // stride))
+                if any(sample.cut for sample in samples[lo + 1 : hi + 1]):
+                    continue
+                image = grab(i)
+                if image is not None:
+                    yield i, image
+
+    try:
+        for j, (_, item, evidence, _) in enumerate(rows):
+            progress(
+                0.84 + 0.15 * j / len(rows),
+                "正在估计人体姿态与场线透视"
+                if config.body == "pose"
+                else "正在校验多条场线与透视方向",
+            )
+            raw = grab(item.frame)
+            if raw is None:
+                raise ValueError("复核画面解码失败。")
+            position_evidence(raw, evidence, config, neighbors(item.frame))
+    finally:
+        cap.release()
+
+
 def analyze(
     path,
     output,
@@ -185,10 +288,7 @@ def analyze(
 ):
     start = perf_counter()
     config = Modules.parse(modules)
-    if config.neural:
-        state = availability()
-        if not state["ready"]:
-            raise ValueError(state["message"])
+    config.validate()
     detector = Detector(config)
 
     def scan_progress(ratio, message):
@@ -206,16 +306,29 @@ def analyze(
         rows = refine(path, selected, detector, size, fps, actual, progress)
     else:
         rows = [(*row, None) for row in selected]
+    add_geometry(path, rows, config, fps, actual, samples, stride, progress)
     events = [describe(*row, size, fps) for row in rows]
+    tracks = [
+        [[p["track_id"], *p["box"]] for p in people]
+        for people in detector.tracks.values()
+    ]
     progress(1, "已完成候选验证")
     elapsed = perf_counter() - start
     if output is not None:
-        render(path, output, fps, actual, events, progress, save_preview)
+        render(path, output, fps, actual, events, progress, save_preview, tracks, size)
     message = f"找到 {len(events)} 个候选。可逐帧检查或补标遗漏传球。"
     if count != actual:
         message += f" 容器标称 {count} 帧，实际读取 {actual} 帧。结果仅覆盖已解码画面。"
     return {
-        "version": "V011",
+        "version": "V012",
+        "tracking": {
+            "method": config.tracking,
+            "identities": detector.tracker.counter,
+            "low_score_matches": detector.tracker.recovered,
+            "frames": tracks,
+        }
+        if detector.tracker
+        else None,
         "modules": config.report(),
         "model": detector.summary() if config.neural else None,
         "declared_frames": count,
@@ -231,8 +344,8 @@ def analyze(
         "total_seconds": round(perf_counter() - start, 3),
         "evidence": {
             "sample_stride": stride,
-            "geometry": "conditional_projected_feet",
-            "assumptions": "前场、球在地面、沿球运动方向进攻、最前同色队员接球、最前异色队员身后另有一名对手。未经确认。",
+            "geometry": "multi_line_perspective",
+            "assumptions": "前场、球在地面、沿球运动方向进攻、最前同色队员接球、可见异色队员包含完整防线和门将。未经确认。",
         },
     }
 

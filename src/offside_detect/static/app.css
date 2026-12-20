@@ -477,7 +477,7 @@ dialog p {
   margin-top: 14px;
 }
 #setup .pad {
-  gap: 12px;
+  gap: 10px;
   padding-top: 16px;
 }
 #setup #drop {
@@ -505,6 +505,79 @@ dialog p {
 #download {
   color: var(--accent);
 }
+#pose-download {
+  color: var(--accent);
+}
+.tracking,
+.perspective {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(58px, 0.8fr) 2fr;
+  gap: 4px;
+  color: #c8d0d1;
+  font-size: 12px;
+}
+.tracking select {
+  padding: 6px 4px;
+  font-size: 12px;
+}
+.perspective {
+  grid-template-columns: minmax(58px, 0.8fr) 1fr 1fr;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid var(--line);
+}
+.perspective b {
+  color: var(--accent);
+  text-align: center;
+  font-weight: 500;
+}
+.perspective small {
+  text-align: center;
+}
+#geometry {
+  font-size: 12px;
+  color: var(--accent);
+}
+#weights.ready {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#weights.ready small:before {
+  content: "";
+  display: inline-block;
+  border-radius: 50%;
+  width: 5px;
+  height: 5px;
+  background: var(--accent);
+  vertical-align: middle;
+  margin-right: 6px;
+}
+#weights:not(.ready) {
+  display: grid;
+  gap: 5px;
+}
+#setup .pad {
+  padding-bottom: 5px;
+}
+#modules {
+  gap: 6px;
+}
+@media (min-width: 781px) {
+  #setup .pad > label:not(#drop) {
+    display: grid;
+    grid-template-columns: minmax(58px, 0.8fr) 2fr;
+    align-items: center;
+    gap: 4px;
+  }
+  #setup .pad > label:not(#drop) select {
+    padding: 7px 4px;
+    font-size: 12px;
+  }
+}
+
+#pose-state,
 #model-state {
   font-size: 11px;
   overflow-wrap: anywhere;

@@ -109,7 +109,7 @@ class WebTests(unittest.TestCase):
             self.assertEqual(self.request("POST", base+"/start", invalid)[0], 400)
         self.assertEqual(self.request("POST", base+"/start", payload)[0], 202)
         uploaded = self.wait_for_job(job_id)["result"]
-        self.assertEqual(uploaded["modules"], {"ball":"classic", "players":"classic", "timing":"refine"})
+        self.assertEqual(uploaded["modules"], {"ball":"classic", "players":"classic", "timing":"refine", "tracking":"classic", "body":"classic"})
         self.assertTrue(uploaded["events"])
         samples = self.workspace.samples
         self.workspace.samples = [path]

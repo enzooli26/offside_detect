@@ -86,7 +86,7 @@ def window(cap, center, radius, count, size, detector):
         people = detector.players(i, image, mask)
         if people is None:
             people = players(image, mask)
-        tracked = associate(tracks, people, i, (ox, oy))
+        tracked = people if detector.tracker else associate(tracks, people, i, (ox, oy))
         frames[i] = Observation(
             image, (ox, oy), [(x - ox, y - oy) for x, y in spots], tracked
         )
@@ -205,7 +205,7 @@ def refine(path, selected, detector, size, fps, count, progress):
     try:
         for j, (score, item, evidence) in enumerate(selected):
             progress(
-                0.7 + 0.29 * j / len(selected),
+                0.7 + 0.13 * j / len(selected),
                 f"正在逐帧复核出球 {j + 1} / {len(selected)}",
             )
             center = item.frame

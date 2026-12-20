@@ -28,6 +28,25 @@ const names = [
   "场线 2 · 起点",
   "场线 2 · 终点",
 ];
+const bones = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [2, 4],
+  [5, 6],
+  [5, 7],
+  [7, 9],
+  [6, 8],
+  [8, 10],
+  [5, 11],
+  [6, 12],
+  [11, 12],
+  [11, 13],
+  [12, 14],
+  [13, 15],
+  [14, 16],
+];
+const parts = { foot: "脚点", head: "头部", shoulder: "肩", hip: "髋", knee: "膝", ankle: "踝" };
 const drafts = new Map();
 const loupe = $("loupe"),
   zoom = loupe.getContext("2d");
@@ -114,7 +133,27 @@ function draw() {
     context.setLineDash([]);
   }
   if (!editing && !reviewed()) {
-    for (const p of at()?.evidence.players || []) {
+    const players = at()?.evidence.players || [];
+    const frameTracks = result.tracking?.frames[frame] || [];
+    if (!players.length) {
+      context.strokeStyle = "#a6eac277";
+      context.lineWidth = 0.8;
+      for (const [, x, y, u, v] of frameTracks) context.strokeRect(x, y, u - x, v - y);
+    }
+    for (const p of players) {
+      if (p.keypoints) {
+        for (const [a, b] of bones) {
+          const start = p.keypoints[a],
+            end = p.keypoints[b];
+          if (start && end) line(start.slice(0, 2), end.slice(0, 2), "#effff4c9");
+        }
+        for (const joint of p.keypoints)
+          if (joint) {
+            context.fillStyle = "#edffb4";
+            context.fillRect(joint[0] - 0.75, joint[1] - 0.75, 1.5, 1.5);
+          }
+        if (p.part_pixel && p.part !== "foot") line(p.part_pixel, p.position_point, "#ffbd63", true);
+      }
       context.beginPath();
       if (p.box) {
         const [x, y, u, v] = p.box;
@@ -125,6 +164,14 @@ function draw() {
       context.arc(...p.foot, 2.7, 0, Math.PI * 2);
       context.fillStyle = ["#50c7ff", "#ffc27c"][p.team] || "#ddd";
       context.fill();
+    }
+    context.font = "bold 9px Consolas, monospace";
+    context.fillStyle = "#caffdb";
+    context.strokeStyle = "#0b1b16";
+    context.lineWidth = 2.2;
+    for (const [id, x, y] of frameTracks) {
+      context.strokeText(String(id), x, Math.max(y - 1, 10));
+      context.fillText(String(id), x, Math.max(y - 1, 10));
     }
   }
   if (estimate) line(...estimate.line, "#c0ff61");
@@ -331,6 +378,26 @@ function seek(index) {
           : "";
   $("caption").hidden = true;
   estimate = review?.measurement || evidence?.estimate;
+  const geometry = evidence?.geometry;
+  $("geometry").textContent = review
+    ? ""
+    : geometry
+      ? (geometry.vanishing ? "消失点投影" : "多线近似平行") +
+        " · " +
+        geometry.inliers +
+        " 条场线" +
+        (geometry.source === "neighbor" ? " · 借用 F" + geometry.neighbor_frame : "")
+      : evidence?.geometry_status === "insufficient_lines"
+        ? "场线不足 · 待人工标线"
+        : "";
+  const details = [];
+  if (!review && evidence?.pose) {
+    details.push("姿态 " + evidence.pose.located + "/" + evidence.pose.players + " 人");
+    if (estimate)
+      details.push("A " + parts[estimate.attacker_part] + " / D " + parts[estimate.defender_part]);
+  }
+  if (result.tracking) details.push("跟踪 " + result.tracking.frames[frame].length + " 人");
+  $("body-detail").textContent = details.join(" · ");
   $("verdict").textContent = labels[review?.status || event?.status] || "逐帧复核";
   $("reason").textContent = review
     ? "人工标记 · " +
@@ -355,6 +422,8 @@ function seek(index) {
         estimate.reference.slice(2),
       ]
     : [null, null, evidence?.ball];
+  if (!estimate && geometry)
+    dots.push(...geometry.references.flatMap((ref) => [ref.slice(0, 2), ref.slice(2)]));
   if (estimate?.second) dots.push(estimate.second.slice(0, 2), estimate.second.slice(2));
   active = 0;
   pointButtons();
@@ -413,8 +482,10 @@ function complete(data) {
   show("tools", broadcast());
   show("methods", !!result.modules);
   if (result.modules) {
-    $("config").textContent = ["ball", "players", "timing"]
+    $("config").textContent = ["ball", "players", "timing", "body", "tracking"]
       .map((name) => {
+        if (name === "tracking")
+          return $("tracking").querySelector(`option[value="${result.modules[name]}"]`).textContent;
         const label = document.querySelector(
           `#modules input[name="${name}"][value="${result.modules[name]}"]`,
         ).parentElement;
@@ -437,18 +508,29 @@ function complete(data) {
   $("seek").max = result.frames_read - 1;
   seek(result.events[0]?.frame || 0);
 }
-let model = { ready: false };
+let model = { ready: false },
+  poseModel = { ready: false };
 function selectedModules() {
-  return Object.fromEntries(
-    Array.from(document.querySelectorAll("#modules input:checked"), (el) => [el.name, el.value]),
-  );
+  return {
+    ...Object.fromEntries(
+      Array.from(document.querySelectorAll("#modules input:checked"), (el) => [el.name, el.value]),
+    ),
+    tracking: $("tracking").value,
+  };
 }
 function updateModules() {
   show("modules", $("mode").value === "broadcast");
   $("model-state").textContent = model.message || "正在检查本地模型…";
   show("download", !!model.download);
+  $("pose-state").textContent = poseModel.message || "正在检查姿态模型…";
+  show("pose-download", !!poseModel.download);
+  $("weights").classList.toggle("ready", model.ready && poseModel.ready);
+  $("pose-download").disabled = busy;
+  $("modules").querySelector('input[value="pose"]').disabled = busy || !poseModel.ready;
+  $("tracking").disabled = busy || !!model.outdated;
+  $("enhance").disabled = busy || !model.ready || !poseModel.ready || !!model.outdated;
   for (const el of document.querySelectorAll(
-    '#modules input[value="fusion"], #modules input[value="yolo"], #enhance',
+    '#modules input[value="fusion"], #modules input[value="yolo"]',
   ))
     el.disabled = busy || !model.ready;
   $("modules").querySelector('input[value="refine"]').disabled = busy || !!model.outdated;
@@ -457,11 +539,15 @@ function updateModules() {
   if ($("mode").value === "broadcast") {
     const config = selectedModules();
     $("hint").textContent =
-      config.ball === "fusion" || config.players === "yolo"
-        ? "本机 CPU 推理耗时较长。两项 YOLO 检测共用模型，结果仍需人工复核。"
-        : config.timing === "refine"
-          ? "按原帧率追踪球与脚点，证据不足时保留粗定位帧。"
-          : "使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。";
+      config.tracking !== "classic"
+        ? "全片逐帧跟踪，切镜后重新编号。处理较慢，建议使用短片。"
+        : config.body === "pose"
+          ? "姿态只在候选帧估计。关键点不足时沿用脚点，手臂不参与比较。"
+          : config.ball === "fusion" || config.players === "yolo"
+            ? "本机 CPU 推理耗时较长。两项 YOLO 检测共用模型，结果仍需人工复核。"
+            : config.timing === "refine"
+              ? "按原帧率追踪球与脚点，证据不足时保留粗定位帧。"
+              : "使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。";
   } else
     $("hint").textContent =
       $("mode").value === "fixed" ? "请使用边界与中线清晰的固定全景视频。" : "请同时提供标定和事件 JSON。";
@@ -469,24 +555,29 @@ function updateModules() {
 $("modules").onchange = updateModules;
 for (const preset of ["classic", "enhance"]) {
   $(preset).onclick = () => {
+    $("tracking").value = preset === "classic" ? "classic" : "bytetrack";
     for (const el of document.querySelectorAll("#modules input"))
       if ((el.value === "classic") === (preset === "classic")) el.checked = true;
     updateModules();
   };
 }
-$("download").onclick = async () => {
+async function installModel(pose) {
   lock(true);
   show("progress", false);
-  message("正在从 Hugging Face 下载并校验 YOLO26n…");
+  message("正在下载并校验" + (pose ? "姿态" : "检测") + "模型…");
   try {
-    model = await api("/api/model", "");
-    message(model.message, !model.ready);
+    const state = await api(pose ? "/api/pose-model" : "/api/model", "");
+    if (pose) poseModel = state;
+    else model = state;
+    message(state.message, !state.ready);
   } catch (error) {
     message(error.message, true);
   } finally {
     lock(false);
   }
-};
+}
+$("download").onclick = () => installModel(false);
+$("pose-download").onclick = () => installModel(true);
 function lock(value) {
   busy = value;
   for (const el of document.querySelectorAll("#setup input,#setup select,#demo")) el.disabled = value;
@@ -497,7 +588,7 @@ function lock(value) {
 }
 function fail(e) {
   lock(false);
-  localStorage.removeItem("jobV11");
+  localStorage.removeItem("jobV12");
   message(e.message, true);
 }
 async function poll() {
@@ -539,7 +630,7 @@ async function start(demo) {
         }),
       );
     }
-    localStorage.setItem("jobV11", job);
+    localStorage.setItem("jobV12", job);
     poll();
   } catch (error) {
     fail(error);
@@ -602,14 +693,14 @@ $("samples").onchange = sample;
 $("help").onclick = () => $("guide").showModal();
 $("reset").onclick = () => {
   if (drafts.size && !confirm("新建分析会放弃未保存的标记，继续吗？")) return;
-  localStorage.removeItem("jobV11");
+  localStorage.removeItem("jobV12");
   location.reload();
 };
 $("stop").onclick = async () => {
   if (!confirm("关闭本机工作台？再次双击启动文件可重新打开。")) return;
   clearTimeout(timer);
   await api("/api/shutdown", "");
-  localStorage.removeItem("jobV11");
+  localStorage.removeItem("jobV12");
   document.body.replaceChildren();
   const note = document.createElement("main");
   note.className = "wrap intro";
@@ -617,10 +708,11 @@ $("stop").onclick = async () => {
   document.body.append(note);
 };
 async function init() {
-  job = localStorage.getItem("jobV11");
-  const { samples, model: state } = await api("/api/samples");
+  job = localStorage.getItem("jobV12");
+  const { samples, model: state, pose } = await api("/api/samples");
+  poseModel = pose || { ready: false, message: "请重新双击启动文件以使用 V012。" };
   model = state || { ready: false, message: "请重新双击启动文件以使用新版检测模块。" };
-  if (!state) model.outdated = true;
+  if (!state || !pose) model.outdated = true;
   updateModules();
   $("samples").add(new Option("自行导入视频", ""));
   samples.forEach((name, i) => $("samples").add(new Option(name, String(i))));

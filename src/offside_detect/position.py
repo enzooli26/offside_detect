@@ -8,22 +8,6 @@ import numpy as np
 from .broadcast_detector import turf
 
 
-def markings(frame, grass):
-    b, g, r = cv2.split(frame)
-    white = cv2.min(b, cv2.min(r, g))
-    contrast = cv2.morphologyEx(white, cv2.MORPH_TOPHAT, np.ones((11, 11), np.uint8))
-    candidates = cv2.inRange(contrast, 22, 255) & cv2.inRange(white, 65, 255)
-    candidates &= cv2.inRange(cv2.blur(grass, (17, 17)), 155, 255)
-    segments = cv2.HoughLinesP(
-        candidates, 1, np.pi / 360, 44, minLineLength=68, maxLineGap=12
-    )
-    if segments is None:
-        return []
-    return sorted(
-        segments[:, 0].tolist(), key=lambda p: -hypot(p[2] - p[0], p[3] - p[1])
-    )
-
-
 def players(frame, grass):
     """Segment upright components and compare robust upper-body kit colours."""
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
@@ -60,7 +44,15 @@ def players(frame, grass):
         if len(pixels) < 5:
             continue
         colors.append(np.median(pixels.astype(float), axis=0))
-        found.append({"foot": [x + w // 2, y + h - 1], "height": h, "team": None})
+        found.append(
+            {
+                "foot": [x + w // 2, y + h - 1],
+                "height": h,
+                "team": None,
+                "box": [x, y, x + w, y + h],
+                "quality": round(area / (w * h), 3),
+            }
+        )
     return assign_colors(found, colors)
 
 
@@ -97,16 +89,9 @@ def line_slope(line, vertical=False):
     return (u - x) / (v - y)
 
 
-def choose_line(lines, vertical=False):
-    for line in lines:
-        _, y = axis_point(line[:2], vertical)
-        _, v = axis_point(line[2:], vertical)
-        if abs(v - y) >= 40 and abs(line_slope(line, vertical)) <= 3.5:
-            return line
-    return None
-
-
-def compare(size, direction, attacker, defender, ball, reference, second=None):
+def compare(
+    size, direction, attacker, defender, ball, reference, second=None, *, geometry=None
+):
     """Project all three points to the receiver's depth, using a pencil of lines."""
     if direction not in ("left", "right", "up", "down"):
         raise ValueError("请选择进攻方向。")
@@ -128,7 +113,10 @@ def compare(size, direction, attacker, defender, ball, reference, second=None):
     ax, ay = axis_point(attacker, vertical)
     limit = size[0] if vertical else size[1]
     vanishing = None
-    if second:
+    if geometry is not None:
+        vanishing = geometry["vanishing"]
+        slope = geometry["slope"]
+    elif second:
         m = line_slope(second, vertical)
         x1, y1 = axis_point(reference[:2], vertical)
         x2, y2 = axis_point(second[:2], vertical)
@@ -179,10 +167,9 @@ def inspect_frame(frame, proposal, detector=None, people=None):
         people = players(frame, grass)
     else:
         people = [p for p in people if "track_id" in p or p.get("confidence", 1) >= 0.3]
-    lines = markings(frame, grass)
     size = list(frame.shape[1::-1])
     ball = list(map(round, proposal.ball)) if proposal.ball else None
-    info = {"size": size, "players": people, "lines": lines[:12], "ball": ball}
+    info = {"size": size, "players": people, "lines": [], "ball": ball}
     if not ball or not people or not all(0 <= p < dim for p, dim in zip(ball, size)):
         info["ball"] = None
         return info
@@ -196,33 +183,125 @@ def inspect_frame(frame, proposal, detector=None, people=None):
     if distance(passer) > max(27, passer["height"] * 1.2):
         return info
     info["passer"] = passer["foot"]
-    if passer["team"] is None:
-        return info
     dx, dy = proposal.vector
     vertical = abs(dy) > abs(dx) * 1.6
     direction = (
         ("down" if dy > 0 else "up") if vertical else ("right" if dx > 0 else "left")
     )
-    reference = choose_line(lines, vertical)
     info["direction"] = direction
-    if reference is None:
-        return info
-    slope = line_slope(reference, vertical)
-    sign = 1 if direction in ("right", "down") else -1
+    info["flight_vector"] = [dx, dy]
+    return info
 
-    def rank(p):
-        x, y = axis_point(p["foot"], vertical)
-        return sign * (x - slope * y)
 
-    attack = [p for p in people if p["team"] == passer["team"] and p != passer]
+def check_kit(frame, people):
+    """Abstain on chromatic outliers such as touchline officials in bright kits."""
+    grass = turf(frame)
+    for team in (0, 1):
+        squad = [p for p in people if p["team"] == team and "box" in p]
+        if len(squad) < 4:
+            continue
+        colors = []
+        for p in squad:
+            x, y, u, v = p["box"]
+            dx = (u - x) // 5
+            area = np.s_[y + (v - y) // 5 : y + (v - y) * 3 // 5, x + dx : u - dx]
+            patch = frame[area]
+            pixels = patch[grass[area] == 0]
+            color = np.median(
+                pixels if len(pixels) > 3 else patch.reshape(-1, 3), axis=0
+            )
+            colors.append(color - color.mean())
+        center = np.median(colors, axis=0)
+        for p, color in zip(squad, colors):
+            if np.linalg.norm(color - center) > 76:
+                p.update(team=None, kit_outlier=True)
+
+
+def position_evidence(raw, evidence, config, neighbors):
+    """One geometry for player ordering, boundary selection and the rendered line."""
+    from .perspective import markings, consensus, recover, project, end_view
+    from .pose import leading_point, locate
+
+    people = evidence["players"]
+    size = tuple(evidence["size"])
+    if config.body == "pose":
+        evidence["pose"] = locate(raw, size, people)
+    direction = evidence.get("direction")
+    if not direction or not evidence.get("passer"):
+        evidence["geometry_status"] = "no_contact"
+        return
+    vertical = direction in ("up", "down")
+    frame = cv2.resize(raw, size)
+    check_kit(frame, people)
+    side_lines = markings(frame, raw, False)
+    dx, dy = evidence["flight_vector"]
+    if end_view(side_lines, size):
+        vertical = True
+        direction = "down" if dy > 0 else "up"
+        evidence["direction"] = direction
+        evidence["end_view"] = True
+    lines = markings(frame, raw, True) if vertical else side_lines
+    if vertical:
+        lines = [
+            line
+            for line in lines
+            if abs(line[3] - line[1]) < 0.32 * abs(line[2] - line[0])
+        ]
+    evidence["lines"] = lines
+    geometry = consensus(lines, size, vertical)
+    if not geometry and lines:
+        geometry = recover(frame, lines, neighbors, vertical)
+    if not geometry:
+        evidence["geometry_status"] = "insufficient_lines"
+        return
+    if vertical and (not evidence.get("end_view") or abs(dy) < 0.25 * abs(dx)):
+        evidence["geometry_status"] = "ambiguous_direction"
+        return
+    evidence["geometry"] = geometry
+    evidence["geometry_status"] = "ready"
+    passer = next(p for p in people if p["foot"] == evidence["passer"])
+    if passer["team"] is None:
+        evidence["geometry_status"] = "unknown_team"
+        return
+    attack = [p for p in people if p["team"] == passer["team"] and p is not passer]
     defense = [p for p in people if p["team"] == 1 - passer["team"]]
     if not attack or len(defense) < 2:
-        return info
-    # Most advanced outfield opponent, conditional on one further opponent
-    # (often an unclustered goalkeeper). Never treated as confirmed identity.
-    defender = max(defense, key=rank)
-    receiver = max(attack, key=rank)
-    info["estimate"] = compare(
-        size, direction, receiver["foot"], defender["foot"], ball, reference
+        evidence["geometry_status"] = "incomplete_teams"
+        return
+
+    sign = 1 if direction in ("right", "down") else -1
+    depth = axis_point(size, vertical)[1] / 2
+
+    def rank(point):
+        return sign * project(point, depth, geometry, vertical)
+
+    for p in people:
+        if config.body == "pose":
+            leading_point(p, rank)
+        else:
+            p["position_point"] = p["foot"]
+
+    def order(p):
+        return rank(p["position_point"])
+
+    defender = sorted(defense, key=order, reverse=True)[1]
+    receiver = max(attack, key=order)
+    reference, second = geometry["references"]
+    measurement = compare(
+        size,
+        direction,
+        receiver["position_point"],
+        defender["position_point"],
+        evidence["ball"],
+        reference,
+        second,
+        geometry=geometry,
     )
-    return info
+    measurement.update(
+        attacker_part=receiver.get("part", "foot"),
+        defender_part=defender.get("part", "foot"),
+        attacker_foot=receiver["foot"],
+        defender_foot=defender["foot"],
+        defender_order="second_visible_opponent",
+    )
+    evidence["estimate"] = measurement

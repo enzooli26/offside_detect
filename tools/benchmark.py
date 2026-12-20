@@ -1,4 +1,4 @@
-"""V011 video benchmark. Labels and filenames are never passed as model features."""
+"""V012 video benchmark. Labels and filenames are never passed as model features."""
 
 import argparse
 from hashlib import sha256
@@ -71,6 +71,24 @@ def measure(path, labels, render, modules=None):
         "candidates": [[e["frame"], e["status"]] for e in events],
         "contacts": checks,
         "model": report["model"],
+        "geometry": [
+            [
+                e["frame"],
+                e["evidence"]["geometry_status"],
+                e["evidence"].get("geometry", {}).get("inliers", 0),
+                e["evidence"].get("geometry", {}).get("source"),
+            ]
+            for e in events
+        ],
+        "posed_players": sum(
+            e["evidence"].get("pose", {}).get("located", 0) for e in events
+        ),
+        "tracking": {
+            k: v for k, v in (report["tracking"] or {}).items() if k != "frames"
+        },
+        "tracked_frames": sum(bool(row) for row in report["tracking"]["frames"])
+        if report["tracking"]
+        else 0,
         "timing": [
             [e["timing"]["coarse_frame"], e["frame"], e["timing"]["status"]]
             for e in events
@@ -125,12 +143,22 @@ def main():
         ("ball", "fusion"),
         ("players", "yolo"),
         ("timing", "refine"),
+        ("body", "pose"),
     ):
         parser.add_argument(
             "--" + field, choices=["classic", choice], default="classic"
         )
+    parser.add_argument(
+        "--tracking", choices=["classic", "kalman", "bytetrack"], default="classic"
+    )
     args = parser.parse_args()
-    modules = dict(ball=args.ball, players=args.players, timing=args.timing)
+    modules = dict(
+        ball=args.ball,
+        players=args.players,
+        timing=args.timing,
+        body=args.body,
+        tracking=args.tracking,
+    )
     labels = json.loads(
         (ROOT / "benchmarks/contacts_v008.json").read_text(encoding="utf8")
     )
@@ -146,7 +174,7 @@ def main():
     if args.external:
         groups["external"] = sorted(args.external.glob("*-full.mp4"))
     result = {
-        "version": "V011",
+        "version": "V012",
         "modules": modules,
         "python": platform.python_version(),
         "opencv": cv2.__version__,

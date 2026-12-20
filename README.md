@@ -1,6 +1,6 @@
-# 边线 · 足球越位分析工作台 V011
+# 边线 · 足球越位分析工作台 V012
 
-用 OpenCV 和 NumPy 从比赛短片中筛选疑似传球，辅助复核接球人是否越过位置线。默认支持移动转播镜头，也保留固定全场鸟瞰和已有标注导入。默认使用传统视觉，可独立启用足球融合、球员检测和传球逐帧精检。视频仅在本机 CPU 上分析。
+用 OpenCV 和 NumPy 从比赛短片中筛选疑似传球，辅助复核接球人是否越过位置线。默认支持移动转播镜头，也保留固定全场鸟瞰和已有标注导入。默认使用传统视觉，自动划线使用多场线透视，可选 YOLO Pose、卡尔曼滤波及 ByteTrack。视频仅在本机 CPU 上分析。
 
 ## 开始使用
 
@@ -17,15 +17,21 @@
 
 ## 转播镜头的检测模块
 
-在「比赛素材 → 检测模块」逐项选择，或点「全部增强」「恢复传统」。本机样本和自行上传的视频都支持 8 种组合。固定全景、已有标注和合成演示沿用原流程。
+在「比赛素材 → 检测模块」逐项选择，或点「全部增强」「恢复传统」。本机样本和自行上传的视频都支持独立配置。自动划线始终要求至少两条可靠场线，场线不足时保留候选供手动标记。固定全景、已有标注和合成演示沿用原流程。
 
 | 模块 | 传统（默认） | 增强 |
 | --- | --- | --- |
 | 足球检测 | 白顶帽与亮点轨迹 | YOLO 球点与白顶帽融合，结合多帧观测评分 |
 | 球员检测 | 形态学、连通域 | YOLO26n 人框，框底估计脚点，沿用球衣分队 |
 | 传球时刻 | 从轨迹起点回推约 0.12 秒 | 在前后约半秒按原帧率跟踪，检查球是否远离同一球员，证据不足保留原帧 |
+| 部位定位 | 脚点 | YOLOv8n Pose，候选帧骨架与有效部位近似投影 |
+| 球员跟踪 | 逐帧精检窗口内关联 | 卡尔曼滤波，或 ByteTrack + 卡尔曼滤波，全片逐帧编号 |
 
-逐帧精检可单独使用。若要启用 YOLO，在项目目录执行 `python -m pip install -e ".[enhanced]"`，重启工作台，点击「下载模型」或执行 `python -m offside_detect.football`。首次下载约 9.8 MB，校验后保存至 `.local/models/`，后续可离线使用。[足球模型](https://huggingface.co/lukasiktar11/football-player-detector2) 标注 AGPL-3.0，权重另行下载。模型不可用时仍可使用传统算法。
+逐帧精检和两种全片跟踪都可以独立启用。若要启用 YOLO，在项目目录执行 `python -m pip install -e ".[enhanced]"`，重启工作台，按需点击「下载检测模型」「下载姿态模型」。也可分别运行 `python -m offside_detect.football` 和 `python -m offside_detect.pose`。[足球模型](https://huggingface.co/lukasiktar11/football-player-detector2) 约 9.8 MB，[姿态模型](https://huggingface.co/Xenova/yolov8n-pose) 约 13.5 MB。两者均标注 AGPL-3.0，下载后校验并保存在 `.local/models/`。模型不可用时仍可使用传统算法。
+
+V012 在 8 段越位视频上全增强找到 55 个传球候选，其中 13 个满足自动划线条件。选择第 8 段本机样本并点击「全部增强」，可查看多场线投影、骨架与编号。球员排序假设防线和门将已正确分队，单机位姿态仅提供近似地面位置。详见 [V012 实现与验证](docs/design/06_v012_perspective_pose_tracking.md)。
+
+## V011 历史结果
 
 在同一组 8 段 Kaggle 短片上，V011 传统、单开精检、两项 YOLO、全部增强分别命中 6、6、7、9 个粗标触球点（共 10 个，要求时间误差 ≤250 ms 且球点误差 ≤32 px）。传统和全增强含导出分别耗时 25.52 秒和 100.38 秒，候选由 40 个增加到 54 个。详见 [V011 方案、复现命令和局限](docs/design/05_v011_modules.md)。
 
@@ -53,4 +59,4 @@ python -m unittest discover -s tests -v
 - [V002 技术调研](docs/research/01_fixed_camera_offside_technical_survey.md) · [检索记录](docs/research/02_sources_and_search_log.md)
 - [工作日志](WORK_LOG.md) · [协作约定](AGENTS.md) · [GitHub 提交历史](https://github.com/enzooli26/offside_detect/commits/main/)
 
-程序版本 V011 / 0.5.0。
+程序版本 V012 / 0.6.0。

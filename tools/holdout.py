@@ -46,7 +46,13 @@ def main():
     parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     modules = (
-        {"ball": "fusion", "players": "yolo", "timing": "refine"}
+        {
+            "ball": "fusion",
+            "players": "yolo",
+            "timing": "refine",
+            "tracking": "bytetrack",
+            "body": "pose",
+        }
         if args.enhanced
         else {"ball": "classic", "players": "classic", "timing": "classic"}
     )
@@ -57,7 +63,7 @@ def main():
     ]
     result = json.dumps(
         {
-            "version": "V011",
+            "version": "V012",
             "modules": modules,
             "opencv": cv2.__version__,
             "threads": 2,

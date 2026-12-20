@@ -1,0 +1,521 @@
+{
+  "version": "V012",
+  "visible_last_opponent": true,
+  "synthetic_only": true,
+  "cases": 64,
+  "correct": 64,
+  "rows": [
+    {
+      "seed": 0,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 0,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 0,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 0,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 1,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 1,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 1,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 1,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 2,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 2,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 2,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 2,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 3,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 3,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 3,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 3,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 4,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 4,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 4,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 4,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 5,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 5,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 5,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 5,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 6,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 6,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 6,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 6,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 7,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 7,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 7,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 7,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 8,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 8,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 8,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 8,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 9,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 9,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 9,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 9,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 10,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 10,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 10,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 10,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 11,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 11,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 11,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 11,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 12,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 12,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 12,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 12,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 13,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 13,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 13,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 13,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 14,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 14,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 14,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 14,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 15,
+      "mirror": false,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 15,
+      "mirror": false,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 15,
+      "mirror": true,
+      "expected": "estimate_behind",
+      "observed": "estimate_behind",
+      "frame": 11,
+      "correct": true
+    },
+    {
+      "seed": 15,
+      "mirror": true,
+      "expected": "estimate_ahead",
+      "observed": "estimate_ahead",
+      "frame": 11,
+      "correct": true
+    }
+  ]
+}

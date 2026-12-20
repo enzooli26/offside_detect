@@ -116,9 +116,15 @@ def scan(path: Path, fps, count, progress, detector=None):
     prev = None
     ox = oy = 0.0
     i = 0
+    tracking = detector is not None and detector.modules.tracking != "classic"
+    if tracking:
+        from .tracking import Tracker
+
+        detector.tracker = Tracker(detector.modules.tracking, fps)
+    track_prev = None
     try:
         while capture.grab():
-            if i % stride == 0:
+            if tracking or i % stride == 0:
                 ok, raw = capture.retrieve()
                 if not ok:
                     raise ValueError("无法解码视频帧。")
@@ -126,10 +132,15 @@ def scan(path: Path, fps, count, progress, detector=None):
                 gray = cv2.cvtColor(
                     cv2.resize(frame, None, fx=0.5, fy=0.5), cv2.COLOR_BGR2GRAY
                 )
-                dx, dy, cut, frozen = motion(prev, gray)
-                ox, oy = (0.0, 0.0) if cut else (ox + dx, oy + dy)
                 mask = turf(frame)
                 visible = cv2.countNonZero(mask) > 0.32 * mask.size
+                if tracking:
+                    tx, ty, reset, _ = motion(track_prev, gray)
+                    detector.track(i, frame, mask, tx, ty, reset, visible)
+                    track_prev = gray
+            if i % stride == 0:
+                dx, dy, cut, frozen = motion(prev, gray)
+                ox, oy = (0.0, 0.0) if cut else (ox + dx, oy + dy)
                 spots = ball_spots(frame, mask) if visible else []
                 if visible and detector:
                     spots = detector.spots(i, frame, spots)
