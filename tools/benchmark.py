@@ -1,19 +1,20 @@
 """V012 video benchmark. Labels and filenames are never passed as model features."""
 
 import argparse
-from hashlib import sha256
-from math import hypot, ceil
-from pathlib import Path
 import json
 import platform
 import sys
 import tempfile
+from hashlib import sha256
+from math import ceil, hypot
+from pathlib import Path
 
 import cv2
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 from offside_detect.broadcast import analyze  # noqa: E402
+from offside_detect.broadcast.config import MODULE_OPTIONS  # noqa: E402
 
 
 def measure(path, labels, render, modules=None):
@@ -139,26 +140,12 @@ def main():
         default=0,
         help="Minimum video seconds per wall second in each group",
     )
-    for field, choice in (
-        ("ball", "fusion"),
-        ("players", "yolo"),
-        ("timing", "refine"),
-        ("body", "pose"),
-    ):
+    for field, choices in MODULE_OPTIONS.items():
         parser.add_argument(
-            "--" + field, choices=["classic", choice], default="classic"
+            "--" + field, choices=["classic", *choices], default="classic"
         )
-    parser.add_argument(
-        "--tracking", choices=["classic", "kalman", "bytetrack"], default="classic"
-    )
     args = parser.parse_args()
-    modules = dict(
-        ball=args.ball,
-        players=args.players,
-        timing=args.timing,
-        body=args.body,
-        tracking=args.tracking,
-    )
+    modules = {field: getattr(args, field) for field in MODULE_OPTIONS}
     labels = json.loads(
         (ROOT / "benchmarks/contacts_v008.json").read_text(encoding="utf8")
     )

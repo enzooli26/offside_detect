@@ -1,16 +1,18 @@
 """V008 shot-local flight tracking and image-plane geometry."""
 
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
-import cv2
-from tools.controlled import clip
 
-from offside_detect.broadcast_detector import Sample, proposals
+import cv2
+
 from offside_detect.broadcast import adjudicate, analyze
-from offside_detect.position import compare
-from test_rules import identity_calibration, event
-from offside_detect.rules import evaluate
+from offside_detect.broadcast.flight import proposals
+from offside_detect.broadcast.position import compare
+from offside_detect.broadcast.sampling import Sample
+from offside_detect.fixed.rules import evaluate
+from tests.fixtures import event, identity_calibration
+from tools.controlled import clip
 
 
 class GeometryTests(unittest.TestCase):

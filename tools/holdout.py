@@ -2,9 +2,9 @@
 
 import argparse
 import json
-from pathlib import Path
 import sys
 from hashlib import sha256
+from pathlib import Path
 
 import cv2
 

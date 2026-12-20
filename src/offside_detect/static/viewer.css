@@ -1,0 +1,145 @@
+#loupe {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: min(144px, 32%);
+  pointer-events: none;
+  border: 1px solid #ffffff8c;
+  border-radius: 50%;
+  box-shadow: 0 4px 15px #0007;
+}
+#loupe.left {
+  left: 12px;
+  right: auto;
+}
+.viewer {
+  display: flex;
+  flex-direction: column;
+}
+#stage {
+  background: #090c0d;
+  margin: 0 16px;
+  position: relative;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: 1;
+  min-height: 310px;
+}
+#stage > *:not(#caption) {
+  grid-area: 1/1;
+  max-width: 100%;
+  max-height: min(63vh, 620px);
+  display: block;
+}
+#pitch,
+#local {
+  width: 100%;
+}
+#picture {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+#picture.edit {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+#caption {
+  position: absolute;
+  left: 15px;
+  bottom: 14px;
+  font-size: 11px;
+  background: #101918ca;
+  padding: 5px 10px;
+  border-radius: 5px;
+  color: white;
+  pointer-events: none;
+}
+.strip {
+  margin-top: 20px;
+}
+#events-list {
+  display: flex;
+  gap: 12px;
+  padding: 17px 20px;
+  overflow: auto;
+  align-items: center;
+}
+#events-list button {
+  min-width: 145px;
+  text-align: left;
+  background: #111518;
+  border: 1px solid var(--line);
+  padding: 10px 14px;
+  display: grid;
+  gap: 5px;
+}
+#events-list button.active,
+#points button.active {
+  border-color: var(--accent);
+  background: #243022;
+  color: var(--accent);
+}
+#events-list small {
+  font:
+    12px Consolas,
+    monospace;
+}
+#transport {
+  padding: 12px 20px;
+}
+#seek {
+  padding: 0;
+  accent-color: var(--accent);
+  margin: 5px 0 12px;
+  cursor: pointer;
+}
+.controls {
+  gap: 10px;
+  margin-right: auto;
+}
+.controls button {
+  padding: 6px 9px;
+}
+.pair,
+#points {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#tools {
+  display: grid;
+  gap: 14px;
+}
+#points button {
+  background: #111518;
+  border: 1px solid var(--line);
+  text-align: left;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#points button.done:before {
+  content: "✓ ";
+  color: var(--accent);
+}
+#points button:last-child {
+  grid-column: 1/-1;
+}
+#margin {
+  color: var(--accent);
+}
+#geometry {
+  font-size: 12px;
+  color: var(--accent);
+}
+#methods {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+#timing:not(:empty) {
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 13px;
+}

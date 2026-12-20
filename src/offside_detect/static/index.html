@@ -1,133 +1,312 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>边线 · 越位分析工作台</title>
-  <link rel="stylesheet" href="/app.css">
-  <script defer src="/app.js"></script>
-</head>
-<body>
-<header><div class="wrap row">
-  <div class="logo"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 29 14 7h7L10 29zm12 0L26 7h7L22 29z" fill="currentColor"/></svg>边线 <small>OFFSIDE STUDIO</small></div>
-  <nav><span class="online">本机运行</span><button id="help">使用指南</button><button id="stop" aria-label="关闭工作台" title="关闭工作台"><svg viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg></button></nav>
-</div></header>
-<main class="wrap">
-  <div class="row intro"><div><h1>越位分析</h1><p id="summary">导入一段比赛视频，定位传球瞬间，复核越位位置。</p></div>
-    <div class="actions" id="downloads" hidden><a id="report">导出 JSON</a><a id="movie">下载视频 ↓</a><button id="reset">新建分析 ＋</button></div>
-  </div>
-  <div class="desk">
-    <section class="card viewer" aria-label="分析视图">
-      <div class="row bar"><h2><i></i>分析视图</h2><span class="mono" id="frame-label">PREVIEW</span></div>
-      <div id="stage">
-        <svg id="pitch" viewBox="0 0 800 450" role="img" aria-label="球场划线示意">
-          <defs><pattern id="stripes" width="100" height="450" patternUnits="userSpaceOnUse"><rect width="100" height="450" fill="#225940"/><rect width="50" height="450" fill="#255f45"/></pattern></defs>
-          <rect width="800" height="450" fill="url(#stripes)"/>
-          <g fill="none" stroke="#bde5c5" stroke-width="1.6" opacity=".65">
-            <path d="M36 28H764V422H36ZM400 28V422M36 105H151V345H36M764 105H649V345H764M36 167H74V283H36M764 167H726V283H764"/>
-            <circle cx="400" cy="225" r="62"/><path d="M151 174Q209 225 151 276M649 174Q591 225 649 276"/>
-          </g>
-          <path stroke="#c2ff65" stroke-width="3" d="M584 28V422"/>
-          <path d="m438 288 158-112" stroke="#fff" stroke-width="2" stroke-dasharray="5 5"/>
-          <g fill="#f8aa65" stroke="#fff" stroke-width="2"><circle cx="606" cy="168" r="8"/><circle cx="421" cy="293" r="8"/><circle cx="355" cy="118" r="8"/></g>
-          <g fill="#59c1ff" stroke="#fff" stroke-width="2"><circle cx="584" cy="255" r="8"/><circle cx="556" cy="136" r="8"/><circle cx="706" cy="216" r="8"/></g>
-          <circle fill="white" cx="435" cy="286" r="5"/>
-        </svg>
-        <canvas id="picture" hidden aria-label="事件图像，复核时点击标记"></canvas>
-        <canvas id="loupe" width="144" height="144" hidden aria-hidden="true"></canvas>
-        <video id="local" hidden controls muted playsinline></video>
-        <div id="caption">球场示意</div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>边线 · 越位分析工作台</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <div class="logo">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M3 29 14 7h7L10 29zm12 0L26 7h7L22 29z" fill="currentColor" />
+          </svg>
+          边线
+          <small>OFFSIDE STUDIO</small>
+        </div>
+        <nav>
+          <span class="online">本机运行</span>
+          <button id="help">使用指南</button>
+          <button id="stop" aria-label="关闭工作台" title="关闭工作台">
+            <svg viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1 0 12 0" /></svg>
+          </button>
+        </nav>
       </div>
-      <div class="row footbar" id="sourcebar"><span id="source-name">等待导入</span><button id="demo">运行合成演示 ↗</button></div>
-      <div id="transport" hidden>
-        <input type="range" id="seek" min="0" value="0" aria-label="逐帧定位">
-        <div class="row">
-          <div class="controls"><button id="prev" title="上一帧">−1 帧</button><output class="mono" id="clock"></output><button id="next" title="下一帧">+1 帧</button></div>
-          <button id="toggle">隐藏标记</button><button id="png">保存画面 ↓</button>
+    </header>
+    <main class="wrap">
+      <div class="row intro">
+        <div>
+          <h1>越位分析</h1>
+          <p id="summary">导入一段比赛视频，定位传球瞬间，复核越位位置。</p>
+        </div>
+        <div class="actions" id="downloads" hidden>
+          <a id="report">导出 JSON</a>
+          <a id="movie">下载视频 ↓</a>
+          <button id="reset">新建分析 ＋</button>
         </div>
       </div>
-    </section>
-    <aside class="card">
-      <section id="setup">
-        <div class="row bar"><h2>比赛素材</h2><small>仅本地处理</small></div>
-        <div class="pad">
-          <label id="drop"><input id="video" type="file" accept="video/*,.mkv,.mov,.avi">
-            <svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/></svg>
-            <b id="filename">点击选择或拖入视频</b><small>MP4、MOV、AVI 等 · 最大 4 GB</small>
-          </label>
-          <label id="sample-box" hidden>本机样本<select id="samples"><option value="" disabled hidden>选择本机样本</option></select></label>
-          <div class="analysis-mode"><span>分析方式</span><span>转播镜头 · 自动筛选与划线</span></div>
-          <section id="modules" aria-label="检测模块">
-            <div class="row"><b>检测模块</b><div><button id="classic">恢复传统</button><button id="enhance" disabled>全部增强</button></div></div>
-            <div class="switch" role="group" aria-label="足球检测">
-              <span>足球检测</span>
-              <label><input type="radio" name="ball" value="classic" checked>白顶帽</label>
-              <label><input type="radio" name="ball" value="fusion" disabled>YOLO 融合</label>
+      <div class="desk">
+        <!-- Video preview, canvas and frame controls -->
+        <section class="card viewer" aria-label="分析视图">
+          <div class="row bar">
+            <h2>
+              <i></i>
+              分析视图
+            </h2>
+            <span class="mono" id="frame-label">PREVIEW</span>
+          </div>
+          <div id="stage">
+            <svg id="pitch" viewBox="0 0 800 450" role="img" aria-label="球场划线示意">
+              <defs>
+                <pattern id="stripes" width="100" height="450" patternUnits="userSpaceOnUse">
+                  <rect width="100" height="450" fill="#225940" />
+                  <rect width="50" height="450" fill="#255f45" />
+                </pattern>
+              </defs>
+              <rect width="800" height="450" fill="url(#stripes)" />
+              <g fill="none" stroke="#bde5c5" stroke-width="1.6" opacity=".65">
+                <path
+                  d="M36 28H764V422H36ZM400 28V422M36 105H151V345H36M764 105H649V345H764M36 167H74V283H36M764 167H726V283H764"
+                />
+                <circle cx="400" cy="225" r="62" />
+                <path d="M151 174Q209 225 151 276M649 174Q591 225 649 276" />
+              </g>
+              <path stroke="#c2ff65" stroke-width="3" d="M584 28V422" />
+              <path d="m438 288 158-112" stroke="#fff" stroke-width="2" stroke-dasharray="5 5" />
+              <g fill="#f8aa65" stroke="#fff" stroke-width="2">
+                <circle cx="606" cy="168" r="8" />
+                <circle cx="421" cy="293" r="8" />
+                <circle cx="355" cy="118" r="8" />
+              </g>
+              <g fill="#59c1ff" stroke="#fff" stroke-width="2">
+                <circle cx="584" cy="255" r="8" />
+                <circle cx="556" cy="136" r="8" />
+                <circle cx="706" cy="216" r="8" />
+              </g>
+              <circle fill="white" cx="435" cy="286" r="5" />
+            </svg>
+            <canvas id="picture" hidden aria-label="事件图像，复核时点击标记"></canvas>
+            <canvas id="loupe" width="144" height="144" hidden aria-hidden="true"></canvas>
+            <video id="local" hidden controls muted playsinline></video>
+            <div id="caption">球场示意</div>
+          </div>
+          <div class="row footbar" id="sourcebar">
+            <span id="source-name">等待导入</span>
+            <button id="demo">运行合成演示 ↗</button>
+          </div>
+          <div id="transport" hidden>
+            <input type="range" id="seek" min="0" value="0" aria-label="逐帧定位" />
+            <div class="row">
+              <div class="controls">
+                <button id="prev" title="上一帧">−1 帧</button>
+                <output class="mono" id="clock"></output>
+                <button id="next" title="下一帧">+1 帧</button>
+              </div>
+              <button id="toggle">隐藏标记</button>
+              <button id="png">保存画面 ↓</button>
             </div>
-            <div class="switch" role="group" aria-label="球员检测">
-              <span>球员检测</span>
-              <label><input type="radio" name="players" value="classic" checked>形态学</label>
-              <label><input type="radio" name="players" value="yolo" disabled>YOLO26n</label>
+          </div>
+        </section>
+        <aside class="card">
+          <!-- Source selection and detection modules -->
+          <section id="setup">
+            <div class="row bar">
+              <h2>比赛素材</h2>
+              <small>仅本地处理</small>
             </div>
-            <div class="switch" role="group" aria-label="传球时刻">
-              <span>传球时刻</span>
-              <label><input type="radio" name="timing" value="classic" checked>固定回推</label>
-              <label><input type="radio" name="timing" value="refine">逐帧精检</label>
-            </div>
-            <div class="switch" role="group" aria-label="身体部位定位">
-              <span>部位定位</span>
-              <label><input type="radio" name="body" value="classic" checked>脚点</label>
-              <label><input type="radio" name="body" value="pose" disabled>YOLO Pose</label>
-            </div>
-            <label class="tracking">球员跟踪<select id="tracking" name="tracking">
-              <option value="classic">原有方式 · 精检窗口关联</option>
-              <option value="kalman">卡尔曼滤波</option>
-              <option value="bytetrack">ByteTrack + 卡尔曼滤波</option>
-            </select></label>
-            <div class="perspective"><span>自动划线</span><b>多场线透视</b><small>至少 2 条</small></div>
-            <div id="weights">
-            <div class="row"><small id="model-state" role="status">正在检查本地模型…</small><button id="download" hidden>下载检测模型</button></div>
-            <div class="row"><small id="pose-state" role="status">正在检查姿态模型…</small><button id="pose-download" hidden>下载姿态模型</button></div>
+            <div class="pad">
+              <label id="drop">
+                <input id="video" type="file" accept="video/*,.mkv,.mov,.avi" />
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4" />
+                </svg>
+                <b id="filename">点击选择或拖入视频</b>
+                <small>MP4、MOV、AVI 等 · 最大 4 GB</small>
+              </label>
+              <label id="sample-box" hidden>
+                本机样本
+                <select id="samples">
+                  <option value="" disabled hidden>选择本机样本</option>
+                </select>
+              </label>
+              <div class="analysis-mode">
+                <span>分析方式</span>
+                <span>转播镜头 · 自动筛选与划线</span>
+              </div>
+              <section id="modules" aria-label="检测模块">
+                <div class="row">
+                  <b>检测模块</b>
+                  <div>
+                    <button id="classic">恢复传统</button>
+                    <button id="enhance" disabled>全部增强</button>
+                  </div>
+                </div>
+                <div class="switch" role="group" aria-label="足球检测">
+                  <span>足球检测</span>
+                  <label>
+                    <input type="radio" name="ball" value="classic" checked />
+                    白顶帽
+                  </label>
+                  <label>
+                    <input type="radio" name="ball" value="fusion" disabled />
+                    YOLO 融合
+                  </label>
+                </div>
+                <div class="switch" role="group" aria-label="球员检测">
+                  <span>球员检测</span>
+                  <label>
+                    <input type="radio" name="players" value="classic" checked />
+                    形态学
+                  </label>
+                  <label>
+                    <input type="radio" name="players" value="yolo" disabled />
+                    YOLO26n
+                  </label>
+                </div>
+                <div class="switch" role="group" aria-label="传球时刻">
+                  <span>传球时刻</span>
+                  <label>
+                    <input type="radio" name="timing" value="classic" checked />
+                    固定回推
+                  </label>
+                  <label>
+                    <input type="radio" name="timing" value="refine" />
+                    逐帧精检
+                  </label>
+                </div>
+                <div class="switch" role="group" aria-label="身体部位定位">
+                  <span>部位定位</span>
+                  <label>
+                    <input type="radio" name="body" value="classic" checked />
+                    脚点
+                  </label>
+                  <label>
+                    <input type="radio" name="body" value="pose" disabled />
+                    YOLO Pose
+                  </label>
+                </div>
+                <label class="tracking">
+                  球员跟踪
+                  <select id="tracking" name="tracking">
+                    <option value="classic">原有方式 · 精检窗口关联</option>
+                    <option value="kalman">卡尔曼滤波</option>
+                    <option value="bytetrack">ByteTrack + 卡尔曼滤波</option>
+                  </select>
+                </label>
+                <div class="perspective">
+                  <span>自动划线</span>
+                  <b>多场线透视</b>
+                  <small>至少 2 条</small>
+                </div>
+                <div id="weights">
+                  <div class="row">
+                    <small id="model-state" role="status">正在检查本地模型…</small>
+                    <button id="download" hidden>下载检测模型</button>
+                  </div>
+                  <div class="row">
+                    <small id="pose-state" role="status">正在检查姿态模型…</small>
+                    <button id="pose-download" hidden>下载姿态模型</button>
+                  </div>
+                </div>
+              </section>
+              <button class="primary" id="start" disabled>
+                开始分析
+                <span>→</span>
+              </button>
+              <progress id="progress" value="0" max="100" hidden></progress>
+              <p id="hint">使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。</p>
             </div>
           </section>
-          <button class="primary" id="start" disabled>开始分析 <span>→</span></button>
-          <progress id="progress" value="0" max="100" hidden></progress>
-          <p id="hint">使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。</p>
+          <!-- Evidence and manual review -->
+          <section id="result" hidden>
+            <div class="row bar">
+              <h2 id="verdict">位置复核</h2>
+              <span id="margin" class="mono"></span>
+            </div>
+            <div class="pad">
+              <div id="methods" hidden>
+                <small id="config"></small>
+                <div id="timing"></div>
+                <div id="geometry"></div>
+                <small id="body-detail"></small>
+              </div>
+              <p id="reason"></p>
+              <div id="tools">
+                <div class="pair">
+                  <label>
+                    进攻方向
+                    <select id="direction">
+                      <option value="right">向右 →</option>
+                      <option value="left">向左 ←</option>
+                      <option value="up">向上 ↑</option>
+                      <option value="down">向下 ↓</option>
+                    </select>
+                  </label>
+                  <label>
+                    接球人半场
+                    <select id="half">
+                      <option value="unknown">未确认</option>
+                      <option value="opponent">对方半场</option>
+                      <option value="own">本方半场</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="row">
+                  <b>在画面中点选</b>
+                  <button id="clear">清空</button>
+                </div>
+                <div id="points"></div>
+                <small>选取与球门线平行的场线两端。可加第二条线校正透视，单线按平行近似。</small>
+                <button class="primary" id="save">计算并保存复核</button>
+              </div>
+              <button id="original" hidden>查看原始帧</button>
+            </div>
+          </section>
+          <div id="feedback" role="status" aria-live="polite"></div>
+        </aside>
+      </div>
+      <!-- Automatic events and saved reviews -->
+      <section class="card strip" id="strip" hidden>
+        <div class="row bar">
+          <h2>传球候选与复核</h2>
+          <small id="count"></small>
         </div>
+        <div id="events-list"></div>
       </section>
-      <section id="result" hidden>
-        <div class="row bar"><h2 id="verdict">位置复核</h2><span id="margin" class="mono"></span></div>
-        <div class="pad">
-          <div id="methods" hidden><small id="config"></small><div id="timing"></div><div id="geometry"></div><small id="body-detail"></small></div>
-          <p id="reason"></p>
-          <div id="tools">
-            <div class="pair"><label>进攻方向<select id="direction"><option value="right">向右 →</option><option value="left">向左 ←</option><option value="up">向上 ↑</option><option value="down">向下 ↓</option></select></label>
-            <label>接球人半场<select id="half"><option value="unknown">未确认</option><option value="opponent">对方半场</option><option value="own">本方半场</option></select></label></div>
-            <div class="row"><b>在画面中点选</b><button id="clear">清空</button></div>
-            <div id="points"></div>
-            <small>选取与球门线平行的场线两端。可加第二条线校正透视，单线按平行近似。</small>
-            <button class="primary" id="save">计算并保存复核</button>
-          </div>
-          <button id="original" hidden>查看原始帧</button>
-        </div>
-      </section>
-      <div id="feedback" role="status" aria-live="polite"></div>
-    </aside>
-  </div>
-  <section class="card strip" id="strip" hidden><div class="row bar"><h2>传球候选与复核</h2><small id="count"></small></div><div id="events-list"></div></section>
-  <footer class="row"><span>OFFSIDE STUDIO &nbsp; / &nbsp; V012</span><span>OpenCV &nbsp; / &nbsp; YOLO Pose &nbsp; / &nbsp; ByteTrack</span></footer>
-</main>
-<dialog id="guide"><form method="dialog"><button aria-label="关闭指南">×</button></form>
-  <h2>如何复核一次传球</h2>
-  <p>转播镜头适合短片。系统在草地上搜索移动亮点，按轨迹和触球距离筛选候选。镜头切换、遮挡和相似球衣可能导致误报或漏检。</p>
-  <p>转播模式默认使用传统算法，可独立切换五个模块。足球融合保留白顶帽亮点并加入模型球点，球员增强以检测框底部估计脚点。两项共用本机 YOLO26n，首次使用需安装 ONNX Runtime 并下载 AGPL-3.0 模型。</p>
-  <p>自动划线始终使用至少两条与球门线同方向的场线。白色虚线是参考线，绿色实线是越位界限。场线不足时会尝试从同镜头邻帧补线，仍不可靠则暂停自动划线。请检查自动选择的参考线。</p>
-  <p>YOLO Pose 在候选帧估计 17 个关键点。手腕和肘部只用于显示。头、肩、髋、膝、踝按脚点所在行近似投影，关键点不足时使用原脚点。单镜头无法精确恢复三维位置。姿态权重采用 AGPL-3.0。</p>
-  <p>原有跟踪只在逐帧精检窗口内关联。卡尔曼滤波和 ByteTrack 在整段转播逐帧跟踪，切镜时重建编号。ByteTrack 额外利用低分观测续接已有轨迹，建议搭配 YOLO26n。</p>
-  <p>逐帧精检可独立使用。它在候选前后约半秒内追踪球员，检查球靠近脚点后是否离开。证据不足时保留原帧。增强选项会增加处理时间。</p>
-  <p>点击候选，拖动滑块或用左右方向键找到队友传球的首次触球帧。可在没有候选的帧上直接补标。</p>
-  <p>确认进攻方向和半场，依次点选接球人脚点、倒数第二名对手脚点及球的地面位置。对手排序包括守门员。沿禁区前沿、中线或球门线标两点，有条件时再加一条同方向场线。鼠标悬停可放大细节，点击已有标记按钮可重新选点。</p>
-  <p>切换帧时暂存未保存的标记，刷新页面会丢失草稿。保存后在 JSON 的 reviews 中查看人工复核。正值表示沿进攻方向越过界限，单位为分析图像像素。视频保留自动候选，人工划线请单独保存画面。</p>
-  <p>脚点无法还原空中球和其他有效身体部位。直接接球门球、角球或界外球没有越位犯规，干扰及对手主动处理球等情形需另行判断。</p>
-</dialog>
-</body></html>
+      <footer class="row">
+        <span>OFFSIDE STUDIO &nbsp; / &nbsp; V012</span>
+        <span>OpenCV &nbsp; / &nbsp; YOLO Pose &nbsp; / &nbsp; ByteTrack</span>
+      </footer>
+    </main>
+    <dialog id="guide">
+      <form method="dialog"><button aria-label="关闭指南">×</button></form>
+      <h2>如何复核一次传球</h2>
+      <p>
+        转播镜头适合短片。系统在草地上搜索移动亮点，按轨迹和触球距离筛选候选。镜头切换、遮挡和相似球衣可能导致误报或漏检。
+      </p>
+      <p>
+        转播模式默认使用传统算法，可独立切换五个模块。足球融合保留白顶帽亮点并加入模型球点，球员增强以检测框底部估计脚点。两项共用本机
+        YOLO26n，首次使用需安装 ONNX Runtime 并下载 AGPL-3.0 模型。
+      </p>
+      <p>
+        自动划线始终使用至少两条与球门线同方向的场线。白色虚线是参考线，绿色实线是越位界限。场线不足时会尝试从同镜头邻帧补线，仍不可靠则暂停自动划线。请检查自动选择的参考线。
+      </p>
+      <p>
+        YOLO Pose 在候选帧估计 17
+        个关键点。手腕和肘部只用于显示。头、肩、髋、膝、踝按脚点所在行近似投影，关键点不足时使用原脚点。单镜头无法精确恢复三维位置。姿态权重采用
+        AGPL-3.0。
+      </p>
+      <p>
+        原有跟踪只在逐帧精检窗口内关联。卡尔曼滤波和 ByteTrack
+        在整段转播逐帧跟踪，切镜时重建编号。ByteTrack 额外利用低分观测续接已有轨迹，建议搭配 YOLO26n。
+      </p>
+      <p>
+        逐帧精检可独立使用。它在候选前后约半秒内追踪球员，检查球靠近脚点后是否离开。证据不足时保留原帧。增强选项会增加处理时间。
+      </p>
+      <p>点击候选，拖动滑块或用左右方向键找到队友传球的首次触球帧。可在没有候选的帧上直接补标。</p>
+      <p>
+        确认进攻方向和半场，依次点选接球人脚点、倒数第二名对手脚点及球的地面位置。对手排序包括守门员。沿禁区前沿、中线或球门线标两点，有条件时再加一条同方向场线。鼠标悬停可放大细节，点击已有标记按钮可重新选点。
+      </p>
+      <p>
+        切换帧时暂存未保存的标记，刷新页面会丢失草稿。保存后在 JSON 的 reviews
+        中查看人工复核。正值表示沿进攻方向越过界限，单位为分析图像像素。视频保留自动候选，人工划线请单独保存画面。
+      </p>
+      <p>
+        脚点无法还原空中球和其他有效身体部位。直接接球门球、角球或界外球没有越位犯规，干扰及对手主动处理球等情形需另行判断。
+      </p>
+    </dialog>
+  </body>
+</html>

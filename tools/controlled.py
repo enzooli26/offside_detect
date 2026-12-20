@@ -1,9 +1,9 @@
 """V012 controlled position regression on generated clips with known foot points."""
 
 import json
-from pathlib import Path
 import sys
 import tempfile
+from pathlib import Path
 
 import cv2
 import numpy as np

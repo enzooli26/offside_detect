@@ -1,11 +1,11 @@
 """Double-click launcher: no console window, with actionable GUI errors."""
 
-from pathlib import Path
 import json
 import os
 import sys
-from urllib.request import urlopen
 import webbrowser
+from pathlib import Path
+from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
@@ -23,7 +23,12 @@ def launch():
                 raise ValueError("invalid saved port")
             url = f"http://127.0.0.1:{port}"
             with urlopen(url + "/api/health", timeout=1) as response:
-                if json.load(response).get("app") == "offside-studio-v012":
+                health = json.load(response)
+                # Older running servers only serve app.js and app.css.
+                if (
+                    health.get("app") == "offside-studio-v012"
+                    and health.get("assets") == "esm-v1"
+                ):
                     webbrowser.open(url)
                     return
         except Exception:
@@ -42,10 +47,16 @@ def launch():
 try:
     launch()
 except Exception:
-    import traceback
     import tkinter.messagebox
+    import traceback
 
     directory = ROOT / ".local"
     directory.mkdir(exist_ok=True)
-    (directory / "startup-error.log").write_text(traceback.format_exc(), encoding="utf-8")
-    tkinter.messagebox.showerror("越位分析工作台", "启动失败。请确认此 Python 已安装 OpenCV 和 NumPy。\n\n详细错误已保存至：\n" + str(directory / "startup-error.log"))
+    (directory / "startup-error.log").write_text(
+        traceback.format_exc(), encoding="utf-8"
+    )
+    tkinter.messagebox.showerror(
+        "越位分析工作台",
+        "启动失败。请确认此 Python 已安装 OpenCV 和 NumPy。\n\n详细错误已保存至：\n"
+        + str(directory / "startup-error.log"),
+    )

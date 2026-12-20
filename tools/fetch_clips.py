@@ -1,10 +1,10 @@
 """Retrieve Kaggle Video_Clips (v9) locally, checking against the V008 manifest."""
 
+import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
-import json
 from pathlib import Path
-import time
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 

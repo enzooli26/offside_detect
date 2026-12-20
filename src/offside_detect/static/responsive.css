@@ -1,0 +1,89 @@
+@media (max-width: 980px) {
+  .wrap {
+    width: 94%;
+  }
+  .desk {
+    gap: 12px;
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  .pad {
+    padding: 16px;
+    gap: 13px;
+  }
+  #transport .row,
+  .intro {
+    flex-wrap: wrap;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .controls {
+    gap: 5px;
+  }
+}
+@media (max-width: 780px) {
+  .desk {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wrap {
+    width: 92%;
+  }
+  header > .row {
+    height: 60px;
+  }
+  .intro {
+    margin: 18px 0;
+  }
+  #stage {
+    min-height: 160px;
+    margin: 0 10px;
+  }
+  .bar,
+  .footbar {
+    height: 49px;
+    padding: 0 15px;
+  }
+  .logo small,
+  .online {
+    display: none;
+  }
+  .logo {
+    font-size: 18px;
+  }
+  .mono,
+  footer {
+    font-size: 10px;
+  }
+  #transport {
+    padding: 7px 12px;
+  }
+  .controls {
+    gap: 6px;
+  }
+  #transport .row {
+    gap: 4px;
+  }
+  #points button {
+    white-space: normal;
+  }
+  footer.row {
+    flex-wrap: wrap;
+  }
+  #drop {
+    padding: 17px 12px;
+  }
+  .strip .bar {
+    height: auto;
+    min-height: 49px;
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 10px 15px;
+  }
+  .actions a,
+  .actions button {
+    padding: 7px 10px;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+}
