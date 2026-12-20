@@ -374,10 +374,6 @@ progress {
   accent-color: var(--accent);
   height: 5px;
 }
-#annotations {
-  display: grid;
-  gap: 10px;
-}
 footer {
   margin: 22px auto 35px;
   color: #828c90;
@@ -508,6 +504,7 @@ dialog p {
 #pose-download {
   color: var(--accent);
 }
+.analysis-mode,
 .tracking,
 .perspective {
   display: grid;
@@ -516,6 +513,9 @@ dialog p {
   gap: 4px;
   color: #c8d0d1;
   font-size: 12px;
+}
+.analysis-mode span:last-child {
+  color: var(--ink);
 }
 .tracking select {
   padding: 6px 4px;

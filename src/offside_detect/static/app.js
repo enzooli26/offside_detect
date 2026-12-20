@@ -519,7 +519,6 @@ function selectedModules() {
   };
 }
 function updateModules() {
-  show("modules", $("mode").value === "broadcast");
   $("model-state").textContent = model.message || "正在检查本地模型…";
   show("download", !!model.download);
   $("pose-state").textContent = poseModel.message || "正在检查姿态模型…";
@@ -536,21 +535,17 @@ function updateModules() {
   $("modules").querySelector('input[value="refine"]').disabled = busy || !!model.outdated;
   $("download").disabled = busy;
   $("classic").disabled = busy;
-  if ($("mode").value === "broadcast") {
-    const config = selectedModules();
-    $("hint").textContent =
-      config.tracking !== "classic"
-        ? "全片逐帧跟踪，切镜后重新编号。处理较慢，建议使用短片。"
-        : config.body === "pose"
-          ? "姿态只在候选帧估计。关键点不足时沿用脚点，手臂不参与比较。"
-          : config.ball === "fusion" || config.players === "yolo"
-            ? "本机 CPU 推理耗时较长。两项 YOLO 检测共用模型，结果仍需人工复核。"
-            : config.timing === "refine"
-              ? "按原帧率追踪球与脚点，证据不足时保留粗定位帧。"
-              : "使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。";
-  } else
-    $("hint").textContent =
-      $("mode").value === "fixed" ? "请使用边界与中线清晰的固定全景视频。" : "请同时提供标定和事件 JSON。";
+  const config = selectedModules();
+  $("hint").textContent =
+    config.tracking !== "classic"
+      ? "全片逐帧跟踪，切镜后重新编号。处理较慢，建议使用短片。"
+      : config.body === "pose"
+        ? "姿态只在候选帧估计。关键点不足时沿用脚点，手臂不参与比较。"
+        : config.ball === "fusion" || config.players === "yolo"
+          ? "本机 CPU 推理耗时较长。两项 YOLO 检测共用模型，结果仍需人工复核。"
+          : config.timing === "refine"
+            ? "按原帧率追踪球与脚点，证据不足时保留粗定位帧。"
+            : "使用可见球场线和脚点估计位置。触球、遮挡与实际参与比赛仍需人工确认。";
 }
 $("modules").onchange = updateModules;
 for (const preset of ["classic", "enhance"]) {
@@ -581,7 +576,6 @@ $("pose-download").onclick = () => installModel(true);
 function lock(value) {
   busy = value;
   for (const el of document.querySelectorAll("#setup input,#setup select,#demo")) el.disabled = value;
-  $("mode").disabled = value || (!file && $("samples").value !== "");
   $("start").disabled = value || (!file && $("samples").value === "");
   updateModules();
   show("progress", value);
@@ -615,20 +609,10 @@ async function start(demo) {
       const path = demo ? "/api/demo" : "/api/samples/" + $("samples").value;
       job = (await api(path, demo ? "" : JSON.stringify({ modules: selectedModules() }))).id;
     } else {
-      const mode = $("mode").value;
-      const kinds = mode === "manual" ? ["video", "calibration", "events"] : ["video"];
-      if (kinds.slice(1).some((k) => !$(k).files[0])) throw Error("请同时提供标定和事件 JSON。");
       job = (await api("/api/jobs", "")).id;
       const base = "/api/jobs/" + job + "/";
-      for (const kind of kinds) await api(base + kind, kind === "video" ? file : $(kind).files[0]);
-      await api(
-        base + "start",
-        JSON.stringify({
-          mode: mode === "broadcast" ? mode : "fixed",
-          modules: mode === "broadcast" ? selectedModules() : undefined,
-          threshold: Number($("threshold").value),
-        }),
-      );
+      await api(base + "video", file);
+      await api(base + "start", JSON.stringify({ mode: "broadcast", modules: selectedModules() }));
     }
     localStorage.setItem("jobV12", job);
     poll();
@@ -638,16 +622,11 @@ async function start(demo) {
 }
 $("start").onclick = () => start(false);
 $("demo").onclick = () => start(true);
-$("mode").onchange = () => {
-  show("annotations", $("mode").value === "manual");
-  updateModules();
-};
 function choose(f) {
   if (!f || busy) return;
   file = f;
   requestId++;
   $("samples").value = "";
-  $("mode").disabled = false;
   if (url) URL.revokeObjectURL(url);
   $("filename").textContent = $("source-name").textContent = file.name;
   const video = $("local");
@@ -678,16 +657,10 @@ function sample() {
   $("video").value = "";
   $("local").pause();
   $("filename").textContent = "点击选择或拖入视频";
-  $("source-name").textContent = id === "" ? "等待导入" : $("samples").selectedOptions[0].text;
-  $("mode").value = "broadcast";
-  $("mode").onchange();
+  $("source-name").textContent = $("samples").selectedOptions[0].text;
   lock(false);
-  $("mode").disabled = id !== "";
   message();
-  if (id === "") {
-    requestId++;
-    stage("pitch", "球场示意");
-  } else load("/api/samples/" + id + ".jpg", "本机样本 · 首帧");
+  load("/api/samples/" + id + ".jpg", "本机样本 · 首帧");
 }
 $("samples").onchange = sample;
 $("help").onclick = () => $("guide").showModal();
@@ -714,10 +687,9 @@ async function init() {
   model = state || { ready: false, message: "请重新双击启动文件以使用新版检测模块。" };
   if (!state || !pose) model.outdated = true;
   updateModules();
-  $("samples").add(new Option("自行导入视频", ""));
   samples.forEach((name, i) => $("samples").add(new Option(name, String(i))));
   show("sample-box", !!samples.length);
-  if (samples.length) {
+  if (samples.length && !file) {
     $("samples").value = String(Math.min(3, samples.length - 1));
     sample();
   }
